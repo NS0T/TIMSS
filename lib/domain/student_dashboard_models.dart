@@ -1,5 +1,3 @@
-/// Data contract for the student dashboard. Values are supplied by a future
-/// authenticated backend; this app does not create student records or scores.
 class StudentDashboardData {
   const StudentDashboardData({
     required this.profile,
@@ -24,7 +22,6 @@ class StudentProfile {
   final double? totalAverage;
 }
 
-/// Represents the last submitted attempt for one topic, not the best attempt.
 class LatestTopicScore {
   const LatestTopicScore({
     required this.topicId,

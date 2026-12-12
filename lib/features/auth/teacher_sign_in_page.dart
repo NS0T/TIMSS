@@ -62,7 +62,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: const Icon(
-                      Icons.co_present_rounded,
+                      Icons.auto_stories_rounded,
                       color: Colors.white,
                       size: 40,
                     ),
@@ -184,7 +184,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                               'Note: Teacher accounts can only be created by the school. They cannot be created through the application or the website.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Color(0xFF68738A),
+                                color: Color.fromARGB(255, 252, 36, 21),
                                 fontSize: 12,
                                 height: 1.4,
                               ),
