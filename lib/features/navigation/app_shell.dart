@@ -12,12 +12,14 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.studentProfile,
     required this.onProfileUpdated,
+    required this.onLogout,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
 
   final StudentProfile studentProfile;
   final ValueChanged<StudentProfile> onProfileUpdated;
+  final VoidCallback onLogout;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -39,6 +41,7 @@ class _AppShellState extends State<AppShell> {
       SettingsPage(
         studentProfile: widget.studentProfile,
         onProfileUpdated: widget.onProfileUpdated,
+        onLogout: widget.onLogout,
         themeMode: widget.themeMode,
         notificationsEnabled: _notificationsEnabled,
         showCountdown: _showCountdown,

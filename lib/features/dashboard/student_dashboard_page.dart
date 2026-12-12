@@ -1,5 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../domain/student_dashboard_models.dart';
 import '../shared/timss_header.dart';
@@ -19,41 +19,65 @@ class StudentDashboardPage extends StatelessWidget {
     return Scaffold(
       appBar: const TimssHeader(),
       body: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Dashboard', style: _pageTitleStyle(foreground)),
-          const SizedBox(height: 28),
-          _StudentSummary(data: data?.profile),
-          const SizedBox(height: 20),
-          Text('Last recorded score:', style: _sectionTitleStyle(foreground)),
-          const SizedBox(height: 12),
-          _ScoreSection(
-            title: 'Science',
-            foreground: foreground,
-            scores: data?.latestTopicScores ?? const [],
-            topics: [
-              _ScoreTopic('science-biology', 'Biology', Color(0xFFA7F3D0)),
-              _ScoreTopic('science-physics', 'Physics', Color(0xFFBFDBFE)),
-              _ScoreTopic('science-earth-science', 'Earth Science', Color(0xFFFDE68A)),
-              _ScoreTopic('science-chemistry', 'Chemistry', Color(0xFFDDD6FE)),
-            ],
-          ),
-          const SizedBox(height: 28),
-          _ScoreSection(
-            title: 'Mathematics',
-            foreground: foreground,
-            scores: data?.latestTopicScores ?? const [],
-            topics: [
-              _ScoreTopic('mathematics-numbers', 'Numbers', Color(0xFFFECDD3)),
-              _ScoreTopic('mathematics-algebra', 'Algebra', Color(0xFFFED7AA)),
-              _ScoreTopic('mathematics-geometry-measurement', 'Geometry & Measurement', Color(0xFFA5F3FC)),
-              _ScoreTopic('mathematics-data-probability', 'Data & Probability', Color(0xFFE9D5FF)),
-            ],
-          ),
-        ],
-      ),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Dashboard', style: _pageTitleStyle(foreground)),
+            const SizedBox(height: 28),
+            _StudentSummary(data: data?.profile),
+            const SizedBox(height: 20),
+            Text('Last recorded score:', style: _sectionTitleStyle(foreground)),
+            const SizedBox(height: 12),
+            _ScoreSection(
+              title: 'Science',
+              foreground: foreground,
+              scores: data?.latestTopicScores ?? const [],
+              topics: [
+                _ScoreTopic('science-biology', 'Biology', Color(0xFFA7F3D0)),
+                _ScoreTopic('science-physics', 'Physics', Color(0xFFBFDBFE)),
+                _ScoreTopic(
+                  'science-earth-science',
+                  'Earth Science',
+                  Color(0xFFFDE68A),
+                ),
+                _ScoreTopic(
+                  'science-chemistry',
+                  'Chemistry',
+                  Color(0xFFDDD6FE),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            _ScoreSection(
+              title: 'Mathematics',
+              foreground: foreground,
+              scores: data?.latestTopicScores ?? const [],
+              topics: [
+                _ScoreTopic(
+                  'mathematics-numbers',
+                  'Numbers',
+                  Color(0xFFFECDD3),
+                ),
+                _ScoreTopic(
+                  'mathematics-algebra',
+                  'Algebra',
+                  Color(0xFFFED7AA),
+                ),
+                _ScoreTopic(
+                  'mathematics-geometry-measurement',
+                  'Geometry & Measurement',
+                  Color(0xFFA5F3FC),
+                ),
+                _ScoreTopic(
+                  'mathematics-data-probability',
+                  'Data & Probability',
+                  Color(0xFFE9D5FF),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -145,9 +169,8 @@ class _ScoreSection extends StatelessWidget {
     final topicScores = scores.where((score) => score.topicId == topicId);
     if (topicScores.isEmpty) return null;
     return topicScores.reduce(
-      (latest, score) => score.completedAt.isAfter(latest.completedAt)
-          ? score
-          : latest,
+      (latest, score) =>
+          score.completedAt.isAfter(latest.completedAt) ? score : latest,
     );
   }
 }
@@ -195,21 +218,12 @@ class _ScoreCard extends StatelessWidget {
   );
 }
 
-TextStyle _pageTitleStyle(Color color) => GoogleFonts.roboto(
-  color: color,
-  fontSize: 34,
-  fontWeight: FontWeight.w800,
-);
-TextStyle _sectionTitleStyle(Color color) => GoogleFonts.roboto(
-  color: color,
-  fontSize: 20,
-  fontWeight: FontWeight.w800,
-);
-TextStyle _subjectTitleStyle(Color color) => GoogleFonts.roboto(
-  color: color,
-  fontSize: 17,
-  fontWeight: FontWeight.w600,
-);
+TextStyle _pageTitleStyle(Color color) =>
+    GoogleFonts.roboto(color: color, fontSize: 34, fontWeight: FontWeight.w800);
+TextStyle _sectionTitleStyle(Color color) =>
+    GoogleFonts.roboto(color: color, fontSize: 20, fontWeight: FontWeight.w800);
+TextStyle _subjectTitleStyle(Color color) =>
+    GoogleFonts.roboto(color: color, fontSize: 17, fontWeight: FontWeight.w600);
 final _scoreStyle = GoogleFonts.roboto(
   color: Colors.black,
   fontSize: 20,

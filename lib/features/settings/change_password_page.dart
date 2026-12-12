@@ -168,6 +168,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF27448F),
+                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -194,32 +195,35 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     padding: const EdgeInsets.only(bottom: 7),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF252E45),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     ),
   );
 
-  InputDecoration _decoration(String hint, IconData icon) => InputDecoration(
-    hintText: hint,
-    prefixIcon: Icon(icon, size: 20),
-    filled: true,
-    fillColor: const Color(0xFFFAFBFE),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFF27448F), width: 1.5),
-    ),
-    errorMaxLines: 2,
-  );
+  InputDecoration _decoration(String hint, IconData icon) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: colors.onSurfaceVariant),
+      prefixIcon: Icon(icon, size: 20, color: colors.onSurfaceVariant),
+      filled: true,
+      fillColor: isDark ? const Color(0xFF292E40) : const Color(0xFFFAFBFE),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+      border: border(colors.outlineVariant),
+      enabledBorder: border(colors.outlineVariant),
+      focusedBorder: border(colors.primary, 1.5),
+      errorMaxLines: 2,
+    );
+  }
 }

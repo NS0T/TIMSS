@@ -1,5 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../domain/exam_history_models.dart';
 import '../shared/timss_header.dart';
@@ -18,8 +18,7 @@ class ExamHistoryPage extends StatelessWidget {
         : Colors.black;
     final attempts = List<ExamHistoryEntry>.of(
       data?.attempts ?? const <ExamHistoryEntry>[],
-    )
-      ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+    )..sort((a, b) => b.completedAt.compareTo(a.completedAt));
 
     return Scaffold(
       appBar: const TimssHeader(),
@@ -130,10 +129,12 @@ class _AttemptList extends StatelessWidget {
     children: [
       Text('Exams History', style: _historyTitleStyle),
       const SizedBox(height: 12),
-      ...attempts.map((attempt) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: _AttemptCard(attempt: attempt),
-      )),
+      ...attempts.map(
+        (attempt) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _AttemptCard(attempt: attempt),
+        ),
+      ),
     ],
   );
 }
@@ -175,11 +176,8 @@ class _AttemptCard extends StatelessWidget {
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 }
 
-TextStyle _pageTitleStyle(Color color) => GoogleFonts.roboto(
-  color: color,
-  fontSize: 34,
-  fontWeight: FontWeight.w800,
-);
+TextStyle _pageTitleStyle(Color color) =>
+    GoogleFonts.roboto(color: color, fontSize: 34, fontWeight: FontWeight.w800);
 final _historyTitleStyle = GoogleFonts.roboto(
   color: Colors.black,
   fontSize: 18,

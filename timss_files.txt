@@ -1,6 +1,6 @@
 ﻿===== C:\Users\User\documents\projects\flutter\timss\lib\main.dart
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'features/navigation/app_shell.dart';
 
@@ -53,7 +53,7 @@ bool hasFourPartStudentName(String value) =>
 
 ===== C:\Users\User\documents\projects\flutter\timss\lib\features\navigation\app_shell.dart
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../dashboard/student_dashboard_page.dart';
 import '../history/exam_history_page.dart';
@@ -236,7 +236,7 @@ const _settingsIcon =
 ===== C:\Users\User\documents\projects\flutter\timss\lib\features\settings\settings_page.dart
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../shared/timss_header.dart';
 
@@ -437,7 +437,7 @@ const _moonIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-
 
 ===== C:\Users\User\documents\projects\flutter\timss\lib\features\shared\timss_header.dart
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class TimssHeader extends StatelessWidget implements PreferredSizeWidget {
   const TimssHeader({super.key});

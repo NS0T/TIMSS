@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'student_profile.dart';
+import 'teacher_sign_in_page.dart';
 
 class StudentSignInPage extends StatefulWidget {
   const StudentSignInPage({super.key, required this.onContinue});
@@ -112,7 +113,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _label('Full name (four names)'),
+                            _label('Full name (four parts)'),
                             TextFormField(
                               controller: _nameController,
                               keyboardType: TextInputType.text,
@@ -121,10 +122,10 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                               enableSuggestions: false,
                               decoration:
                                   _decoration(
-                                    'اكتب الاسم الرباعي باللغة العربية فقط',
+                                    'Enter your full name in Arabic',
                                     Icons.person_outline,
                                   ).copyWith(
-                                    helperText: 'الاسم باللغة العربية فقط',
+                                    helperText: 'Use Arabic letters only. Enter four name parts.',
                                     helperStyle: const TextStyle(
                                       color: Color(0xFF68738A),
                                     ),
@@ -249,15 +250,17 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                             SizedBox(
                               height: 46,
                               child: OutlinedButton(
-                                onPressed: null,
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const TeacherSignInPage(),
+                                  ),
+                                ),
                                 style: OutlinedButton.styleFrom(
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(13),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Teacher sign in (coming soon)',
-                                ),
+                                child: const Text('Teacher sign in'),
                               ),
                             ),
                           ],

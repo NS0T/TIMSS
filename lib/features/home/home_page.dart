@@ -1,6 +1,6 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../domain/exam_models.dart';
 import '../exam/exam_instructions_page.dart';
@@ -11,6 +11,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
     return Scaffold(
       appBar: const TimssHeader(),
       body: SingleChildScrollView(
@@ -18,9 +20,9 @@ class HomePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Home', style: _titleStyle(44)),
+            Text('Home', style: _titleStyle(44, textColor)),
             const SizedBox(height: 28),
-            Text('4th Grade', style: _titleStyle(29)),
+            Text('4th Grade', style: _titleStyle(29, textColor)),
             const SizedBox(height: 10),
             Row(
               children: const [
@@ -36,7 +38,7 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 12),
             const _UnavailableFullExam(),
             const SizedBox(height: 34),
-            Text('8th Grade', style: _titleStyle(29)),
+            Text('8th Grade', style: _titleStyle(29, textColor)),
             const SizedBox(height: 16),
             const _SectionTitle('Science'),
             const SizedBox(height: 10),
@@ -119,8 +121,8 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  TextStyle _titleStyle(double size) => GoogleFonts.roboto(
-    color: Colors.black,
+  TextStyle _titleStyle(double size, Color color) => GoogleFonts.roboto(
+    color: color,
     fontSize: size,
     fontWeight: FontWeight.w800,
     height: 1,
@@ -135,7 +137,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     title,
     style: GoogleFonts.roboto(
-      color: Colors.black,
+      color: Theme.of(context).colorScheme.onSurface,
       fontSize: 22,
       fontWeight: FontWeight.w700,
     ),

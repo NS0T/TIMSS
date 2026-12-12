@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
 
-import 'package:flutter/services.dart';
-
 import '../auth/student_profile.dart';
 import 'change_password_page.dart';
 import '../shared/timss_header.dart';
@@ -13,6 +11,7 @@ class SettingsPage extends StatefulWidget {
     super.key,
     required this.studentProfile,
     required this.onProfileUpdated,
+    required this.onLogout,
     required this.themeMode,
     required this.notificationsEnabled,
     required this.showCountdown,
@@ -23,6 +22,7 @@ class SettingsPage extends StatefulWidget {
 
   final StudentProfile studentProfile;
   final ValueChanged<StudentProfile> onProfileUpdated;
+  final VoidCallback onLogout;
   final ThemeMode themeMode;
   final bool notificationsEnabled;
   final bool showCountdown;
@@ -90,6 +90,29 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _confirmLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need to enter your student details again next time.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (shouldLogout == true) widget.onLogout();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -120,16 +143,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     foreground: foreground,
                     editor: TextFormField(
                       controller: _nameController,
-                      textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.right,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(
-                            r'[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]',
-                          ),
-                        ),
-                      ],
-                      decoration: _editDecoration('الاسم الرباعي بالعربية فقط'),
+                      keyboardType: TextInputType.text,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: _editDecoration(
+                        'Enter the four-part name in Arabic',
+                      ),
                       validator: (value) {
                         final name = (value ?? '').trim();
                         if (name.isEmpty) return 'Student name is required';
@@ -303,6 +322,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _confirmLogout,
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Log out'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFB3261E),
+                  side: const BorderSide(color: Color(0xFFB3261E)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
               ),

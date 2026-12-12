@@ -1,5 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class TimssHeader extends StatelessWidget implements PreferredSizeWidget {
   const TimssHeader({super.key});

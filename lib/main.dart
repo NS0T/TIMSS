@@ -42,6 +42,12 @@ class _TimssAppState extends State<TimssApp> {
     setState(() => _profile = profile);
   }
 
+  Future<void> _logout() async {
+    await _studentStorage.clearProfile();
+    if (!mounted) return;
+    setState(() => _profile = null);
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'TIMSS',
@@ -57,6 +63,7 @@ class _TimssAppState extends State<TimssApp> {
           : AppShell(
               studentProfile: _profile!,
               onProfileUpdated: _saveProfile,
+              onLogout: _logout,
               themeMode: _themeMode,
               onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
             ),
