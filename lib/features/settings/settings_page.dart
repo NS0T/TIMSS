@@ -1,12 +1,18 @@
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/services.dart';
+
+import '../auth/student_profile.dart';
+import 'change_password_page.dart';
 import '../shared/timss_header.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
+    required this.studentProfile,
+    required this.onProfileUpdated,
     required this.themeMode,
     required this.notificationsEnabled,
     required this.showCountdown,
@@ -15,6 +21,8 @@ class SettingsPage extends StatelessWidget {
     required this.onShowCountdownChanged,
   });
 
+  final StudentProfile studentProfile;
+  final ValueChanged<StudentProfile> onProfileUpdated;
   final ThemeMode themeMode;
   final bool notificationsEnabled;
   final bool showCountdown;
@@ -23,10 +31,72 @@ class SettingsPage extends StatelessWidget {
   final ValueChanged<bool> onShowCountdownChanged;
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  static const _schools = [
+    'مدرسة إسكان الجامعة الثانوية المختلطة',
+    'مدرسة إبن طفيل الأساسية للبنين',
+    'مدرسة رشيد طليع الأساسبة للبنين',
+    'مدرسة ذوقان الهنداوي الأساسية للبنين',
+    'مدرسة قيساريا الأساسية للبنات/ مسائي',
+  ];
+  static const _sections = ['أ', 'ب', 'ج', 'د', 'ه', 'و', 'ز'];
+
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late String _school;
+  late String _section;
+  bool _editing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(
+      text: widget.studentProfile.fullName,
+    );
+    _school = widget.studentProfile.school;
+    _section = widget.studentProfile.section;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _nameController.text = widget.studentProfile.fullName;
+      _school = widget.studentProfile.school;
+      _section = widget.studentProfile.section;
+      _editing = false;
+    });
+  }
+
+  void _saveChanges() {
+    if (!_formKey.currentState!.validate()) return;
+    widget.onProfileUpdated(
+      StudentProfile(
+        fullName: _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' '),
+        school: _school,
+        section: _section,
+      ),
+    );
+    setState(() => _editing = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Student details saved on this device.')),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final foreground = isDark ? Colors.white : Colors.black;
-    final panelColor = isDark ? const Color(0xFF292E40) : const Color(0xFFD9D9D9);
+    final panelColor = isDark
+        ? const Color(0xFF292E40)
+        : const Color(0xFFD9D9D9);
 
     return Scaffold(
       appBar: const TimssHeader(),
@@ -39,23 +109,134 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 12),
             const Center(child: _ProfilePlaceholder()),
             const SizedBox(height: 12),
-            _ProfileField(label: 'Name', hint: 'Available after profile setup', panelColor: panelColor, foreground: foreground),
-            const SizedBox(height: 7),
-            _ProfileField(label: 'School', hint: 'Available after profile setup', panelColor: panelColor, foreground: foreground),
-            const SizedBox(height: 7),
-            _ProfileField(label: 'Section', hint: 'Available after profile setup', panelColor: panelColor, foreground: foreground),
+            Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  _profileField(
+                    label: 'Name',
+                    value: widget.studentProfile.fullName,
+                    panelColor: panelColor,
+                    foreground: foreground,
+                    editor: TextFormField(
+                      controller: _nameController,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(
+                            r'[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]',
+                          ),
+                        ),
+                      ],
+                      decoration: _editDecoration('الاسم الرباعي بالعربية فقط'),
+                      validator: (value) {
+                        final name = (value ?? '').trim();
+                        if (name.isEmpty) return 'Student name is required';
+                        if (!RegExp(
+                          r'^[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]+$',
+                        ).hasMatch(name))
+                          return 'Write the name in Arabic only';
+                        final parts = name
+                            .split(RegExp(r'\s+'))
+                            .where((part) => part.isNotEmpty)
+                            .toList();
+                        if (parts.length != 4)
+                          return 'Enter exactly four name parts';
+                        return null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _profileField(
+                    label: 'School',
+                    value: widget.studentProfile.school,
+                    panelColor: panelColor,
+                    foreground: foreground,
+                    editor: DropdownButtonFormField<String>(
+                      value: _school,
+                      isExpanded: true,
+                      decoration: _editDecoration('Select your school'),
+                      items: _schools
+                          .map(
+                            (school) => DropdownMenuItem(
+                              value: school,
+                              child: Text(
+                                school,
+                                textDirection: TextDirection.rtl,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _school = value);
+                      },
+                      validator: (value) =>
+                          value == null ? 'Select your school' : null,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _profileField(
+                    label: 'Section',
+                    value: widget.studentProfile.section,
+                    panelColor: panelColor,
+                    foreground: foreground,
+                    editor: DropdownButtonFormField<String>(
+                      value: _section,
+                      decoration: _editDecoration('Select your section'),
+                      items: _sections
+                          .map(
+                            (section) => DropdownMenuItem(
+                              value: section,
+                              child: Text(section),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _section = value);
+                      },
+                      validator: (value) =>
+                          value == null ? 'Select your section' : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 10),
             Center(
-              child: Tooltip(
-                message: 'Profile saving will be enabled when the student database is connected.',
-                child: FilledButton(
-                  onPressed: null,
-                  style: FilledButton.styleFrom(
-                    disabledBackgroundColor: const Color(0xFF27448F).withOpacity(0.55),
-                    disabledForegroundColor: Colors.white,
+              child: _editing
+                  ? Wrap(
+                      spacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: _saveChanges,
+                          icon: const Icon(Icons.save_outlined, size: 18),
+                          label: const Text('Save changes'),
+                        ),
+                        TextButton(
+                          onPressed: _cancelEditing,
+                          child: const Text('Cancel'),
+                        ),
+                      ],
+                    )
+                  : OutlinedButton.icon(
+                      onPressed: () => setState(() => _editing = true),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit details'),
+                    ),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ChangePasswordPage(),
                   ),
-                  child: const Text('Save changes'),
                 ),
+                icon: const Icon(Icons.lock_reset_outlined, size: 19),
+                label: const Text('Change password'),
               ),
             ),
             const SizedBox(height: 13),
@@ -68,10 +249,10 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   SizedBox(width: 22, height: 22, child: Iconify(_sunIcon)),
                   Switch(
-                    value: themeMode == ThemeMode.dark,
+                    value: widget.themeMode == ThemeMode.dark,
                     activeColor: Colors.white,
                     activeTrackColor: const Color(0xFF1E2A6D),
-                    onChanged: (isDark) => onThemeModeChanged(
+                    onChanged: (isDark) => widget.onThemeModeChanged(
                       isDark ? ThemeMode.dark : ThemeMode.light,
                     ),
                   ),
@@ -85,10 +266,10 @@ class SettingsPage extends StatelessWidget {
               panelColor: panelColor,
               foreground: foreground,
               trailing: Switch(
-                value: showCountdown,
+                value: widget.showCountdown,
                 activeColor: Colors.white,
                 activeTrackColor: const Color(0xFF1E2A6D),
-                onChanged: onShowCountdownChanged,
+                onChanged: widget.onShowCountdownChanged,
               ),
             ),
             const SizedBox(height: 16),
@@ -97,10 +278,10 @@ class SettingsPage extends StatelessWidget {
               panelColor: panelColor,
               foreground: foreground,
               trailing: Switch(
-                value: notificationsEnabled,
+                value: widget.notificationsEnabled,
                 activeColor: Colors.white,
                 activeTrackColor: const Color(0xFF1E2A6D),
-                onChanged: onNotificationsChanged,
+                onChanged: widget.onNotificationsChanged,
               ),
             ),
             const SizedBox(height: 16),
@@ -109,14 +290,20 @@ class SettingsPage extends StatelessWidget {
               panelColor: panelColor,
               foreground: foreground,
               trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF172260),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: const Text(
                   'English',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -125,6 +312,54 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  Widget _profileField({
+    required String label,
+    required String value,
+    required Color panelColor,
+    required Color foreground,
+    required Widget editor,
+  }) {
+    if (_editing) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+        decoration: BoxDecoration(
+          color: panelColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 58,
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(child: editor),
+          ],
+        ),
+      );
+    }
+    return _ProfileField(
+      label: label,
+      value: value,
+      panelColor: panelColor,
+      foreground: foreground,
+    );
+  }
+
+  InputDecoration _editDecoration(String hint) => InputDecoration(
+    hintText: hint,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
+    errorMaxLines: 2,
+  );
 
   TextStyle _titleStyle(Color color) => GoogleFonts.roboto(
     color: color,
@@ -143,19 +378,30 @@ class _ProfilePlaceholder extends StatelessWidget {
         width: 64,
         height: 64,
         padding: const EdgeInsets.all(13),
-        decoration: const BoxDecoration(color: Color(0xFF354A95), shape: BoxShape.circle),
+        decoration: const BoxDecoration(
+          color: Color(0xFF354A95),
+          shape: BoxShape.circle,
+        ),
         child: Iconify(_profileIcon),
       ),
       const SizedBox(height: 5),
-      const Text('Profile photo available after setup', style: TextStyle(fontSize: 11, color: Color(0xFF27448F))),
+      const Text(
+        'Student profile',
+        style: TextStyle(fontSize: 11, color: Color(0xFF27448F)),
+      ),
     ],
   );
 }
 
 class _ProfileField extends StatelessWidget {
-  const _ProfileField({required this.label, required this.hint, required this.panelColor, required this.foreground});
+  const _ProfileField({
+    required this.label,
+    required this.value,
+    required this.panelColor,
+    required this.foreground,
+  });
   final String label;
-  final String hint;
+  final String value;
   final Color panelColor;
   final Color foreground;
 
@@ -163,19 +409,37 @@ class _ProfileField extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-    decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(
+      color: panelColor,
+      borderRadius: BorderRadius.circular(10),
+    ),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w600)),
-        const Spacer(),
-        Text(hint, style: const TextStyle(color: Color(0xFF6D7280), fontSize: 10)),
+        Text(
+          '$label: ',
+          style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(color: foreground),
+            textDirection: label == 'School' ? TextDirection.rtl : null,
+          ),
+        ),
       ],
     ),
   );
 }
 
 class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.label, required this.panelColor, required this.foreground, required this.trailing});
+  const _SettingsRow({
+    required this.label,
+    required this.panelColor,
+    required this.foreground,
+    required this.trailing,
+  });
   final String label;
   final Color panelColor;
   final Color foreground;
@@ -185,16 +449,24 @@ class _SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-    decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(
+      color: panelColor,
+      borderRadius: BorderRadius.circular(12),
+    ),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: TextStyle(color: foreground, fontSize: 16))),
+        Expanded(
+          child: Text(label, style: TextStyle(color: foreground, fontSize: 16)),
+        ),
         trailing,
       ],
     ),
   );
 }
 
-const _profileIcon = '<svg viewBox="0 0 24 24" fill="#FFFFFF"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
-const _sunIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-const _moonIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8"><path d="M21 14.5A9 9 0 0 1 9.5 3 9 9 0 1 0 21 14.5z"/></svg>';
+const _profileIcon =
+    '<svg viewBox="0 0 24 24" fill="#FFFFFF"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
+const _sunIcon =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const _moonIcon =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8"><path d="M21 14.5A9 9 0 0 1 9.5 3 9 9 0 1 0 21 14.5z"/></svg>';

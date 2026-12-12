@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fuck/main.dart';
+import 'package:timss/main.dart';
 
 void main() {
   testWidgets('shows the Grade 8 exam catalog', (tester) async {

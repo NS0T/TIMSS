@@ -1,4 +1,4 @@
-package com.example.fuck
+package com.example.timss
 
 import io.flutter.embedding.android.FlutterActivity
 

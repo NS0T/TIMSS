@@ -1,6 +1,7 @@
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
+import '../auth/student_profile.dart';
 import '../dashboard/student_dashboard_page.dart';
 import '../history/exam_history_page.dart';
 import '../home/home_page.dart';
@@ -9,10 +10,14 @@ import '../settings/settings_page.dart';
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
+    required this.studentProfile,
+    required this.onProfileUpdated,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
 
+  final StudentProfile studentProfile;
+  final ValueChanged<StudentProfile> onProfileUpdated;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -32,6 +37,8 @@ class _AppShellState extends State<AppShell> {
       const StudentDashboardPage(),
       const ExamHistoryPage(),
       SettingsPage(
+        studentProfile: widget.studentProfile,
+        onProfileUpdated: widget.onProfileUpdated,
         themeMode: widget.themeMode,
         notificationsEnabled: _notificationsEnabled,
         showCountdown: _showCountdown,
@@ -48,6 +55,10 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: _StudentNavigationBar(
+        firstName: widget.studentProfile.fullName
+            .trim()
+            .split(RegExp(r'\s+'))
+            .first,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),
@@ -58,10 +69,12 @@ class _AppShellState extends State<AppShell> {
 
 class _StudentNavigationBar extends StatelessWidget {
   const _StudentNavigationBar({
+    required this.firstName,
     required this.selectedIndex,
     required this.onDestinationSelected,
   });
 
+  final String firstName;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
@@ -78,14 +91,17 @@ class _StudentNavigationBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 7),
             child: Row(
               children: [
-                _Avatar(),
-                SizedBox(width: 8),
+                const _Avatar(),
+                const SizedBox(width: 8),
                 Text(
-                  'Student',
+                  firstName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 15,

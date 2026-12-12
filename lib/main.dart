@@ -1,6 +1,9 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
+import 'features/auth/student_profile.dart';
+import 'features/auth/student_sign_in_page.dart';
+import 'features/auth/student_storage.dart';
 import 'features/navigation/app_shell.dart';
 
 void main() => runApp(const TimssApp());
@@ -13,7 +16,31 @@ class TimssApp extends StatefulWidget {
 }
 
 class _TimssAppState extends State<TimssApp> {
+  final _studentStorage = StudentStorage();
   ThemeMode _themeMode = ThemeMode.light;
+  StudentProfile? _profile;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreProfile();
+  }
+
+  Future<void> _restoreProfile() async {
+    final savedProfile = await _studentStorage.loadProfile();
+    if (!mounted) return;
+    setState(() {
+      _profile = savedProfile;
+      _loading = false;
+    });
+  }
+
+  Future<void> _saveProfile(StudentProfile profile) async {
+    await _studentStorage.saveProfile(profile);
+    if (!mounted) return;
+    setState(() => _profile = profile);
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -23,10 +50,16 @@ class _TimssAppState extends State<TimssApp> {
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
     home: SafeArea(
-      child: AppShell(
-        themeMode: _themeMode,
-        onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
-      ),
+      child: _loading
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : _profile == null
+          ? StudentSignInPage(onContinue: _saveProfile)
+          : AppShell(
+              studentProfile: _profile!,
+              onProfileUpdated: _saveProfile,
+              themeMode: _themeMode,
+              onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
+            ),
     ),
   );
 
