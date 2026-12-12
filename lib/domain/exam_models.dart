@@ -1,5 +1,4 @@
-/// Frontend entities mirror the planned backend contract. They intentionally
-/// contain no question content, attempts, or calculated results.
+
 enum SubjectArea { science, mathematics }
 
 enum ExamKind { topic, fullGrade }

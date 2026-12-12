@@ -1,0 +1,196 @@
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../domain/exam_history_models.dart';
+import '../shared/timss_header.dart';
+
+/// A history entry is rendered once per attempt. Retaking an exam never
+/// overwrites an earlier card in this view.
+class ExamHistoryPage extends StatelessWidget {
+  const ExamHistoryPage({super.key, this.data});
+
+  final ExamHistoryData? data;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    final attempts = List<ExamHistoryEntry>.of(
+      data?.attempts ?? const <ExamHistoryEntry>[],
+    )
+      ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+
+    return Scaffold(
+      appBar: const TimssHeader(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('History', style: _pageTitleStyle(foreground)),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: _StatCard(
+                    label: 'Total exams taken:',
+                    value: data?.totalExamsTaken.toString() ?? '-',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Average Score:',
+                    value: data?.averageScore?.toString() ?? '-',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 26),
+            if (attempts.isEmpty)
+              const _EmptyHistoryPanel()
+            else
+              _AttemptList(attempts: attempts),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 78,
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(
+      color: const Color(0xFF1200DB),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.roboto(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          value,
+          style: GoogleFonts.roboto(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EmptyHistoryPanel extends StatelessWidget {
+  const _EmptyHistoryPanel();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    height: 430,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: const Color(0xFFD9D9D9),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Text(
+      'Exams History',
+      style: GoogleFonts.roboto(
+        color: Colors.black,
+        fontSize: 30,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
+}
+
+class _AttemptList extends StatelessWidget {
+  const _AttemptList({required this.attempts});
+  final List<ExamHistoryEntry> attempts;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Exams History', style: _historyTitleStyle),
+      const SizedBox(height: 12),
+      ...attempts.map((attempt) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _AttemptCard(attempt: attempt),
+      )),
+    ],
+  );
+}
+
+class _AttemptCard extends StatelessWidget {
+  const _AttemptCard({required this.attempt});
+  final ExamHistoryEntry attempt;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFD2D7E0)),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(attempt.examTitle, style: _historyTitleStyle),
+              const SizedBox(height: 4),
+              Text(
+                '${attempt.gradeLabel} • ${_dateLabel(attempt.completedAt)}',
+                style: _detailStyle,
+              ),
+            ],
+          ),
+        ),
+        Text('${attempt.score} / ${attempt.maximumScore}', style: _scoreStyle),
+      ],
+    ),
+  );
+
+  String _dateLabel(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+}
+
+TextStyle _pageTitleStyle(Color color) => GoogleFonts.roboto(
+  color: color,
+  fontSize: 34,
+  fontWeight: FontWeight.w800,
+);
+final _historyTitleStyle = GoogleFonts.roboto(
+  color: Colors.black,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+);
+final _detailStyle = GoogleFonts.roboto(
+  color: const Color(0xFF687388),
+  fontSize: 13,
+);
+final _scoreStyle = GoogleFonts.roboto(
+  color: const Color(0xFF062273),
+  fontSize: 20,
+  fontWeight: FontWeight.w800,
+);
