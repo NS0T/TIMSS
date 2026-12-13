@@ -1,0 +1,433 @@
+﻿===== internal\config\config.go =====
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"time"
+)
+
+type Config struct {
+	AppEnv       string
+	HTTPAddr     string
+	DatabaseURL  string
+	DBMaxConns   int32
+	DBMinConns   int32
+	JWTSecret    string
+	JWTIssuer    string
+	JWTAccessTTL time.Duration
+}
+
+func Load() (Config, error) {
+	maxConns, err := intEnv("DB_MAX_CONNS", 10)
+	if err != nil {
+		return Config{}, err
+	}
+
+	minConns, err := intEnv("DB_MIN_CONNS", 2)
+	if err != nil {
+		return Config{}, err
+	}
+
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return Config{}, fmt.Errorf("DATABASE_URL is required")
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if len(jwtSecret) < 32 {
+		return Config{}, fmt.Errorf(
+			"JWT_SECRET must be at least 32 characters",
+		)
+	}
+
+	jwtAccessTTL, err := durationEnv(
+		"JWT_ACCESS_TTL",
+		24*time.Hour,
+	)
+	if err != nil {
+		return Config{}, err
+	}
+
+	if jwtAccessTTL <= 0 {
+		return Config{}, fmt.Errorf(
+			"JWT_ACCESS_TTL must be positive",
+		)
+	}
+
+	return Config{
+		AppEnv:       os.Getenv("APP_ENV"),
+		HTTPAddr:     valueOr("HTTP_ADDR", ":8080"),
+		DatabaseURL:  databaseURL,
+		DBMaxConns:   int32(maxConns),
+		DBMinConns:   int32(minConns),
+		JWTSecret:    jwtSecret,
+		JWTIssuer:    valueOr("JWT_ISSUER", "timss-api"),
+		JWTAccessTTL: jwtAccessTTL,
+	}, nil
+}
+
+func valueOr(key, fallback string) string {
+	value := os.Getenv(key)
+	if value != "" {
+		return value
+	}
+
+	return fallback
+}
+
+func intEnv(key string, fallback int) (int, error) {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback, nil
+	}
+
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, fmt.Errorf(
+			"%s must be an integer: %w",
+			key,
+			err,
+		)
+	}
+
+	return parsed, nil
+}
+
+func durationEnv(
+	key string,
+	fallback time.Duration,
+) (time.Duration, error) {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback, nil
+	}
+
+	parsed, err := time.ParseDuration(value)
+	if err != nil {
+		return 0, fmt.Errorf(
+			"%s must be a duration such as 24h: %w",
+			key,
+			err,
+		)
+	}
+
+	return parsed, nil
+}
+===== internal\auth\jwt.go =====
+package auth
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type Claims struct {
+	UserID int64  `json:"user_id"`
+	Email  string `json:"email"`
+	Role   string `json:"role"`
+	jwt.RegisteredClaims
+}
+
+func IssueToken(user User, secret, issuer string, ttl time.Duration) (string, error) {
+	if len(secret) < 32 {
+		return "", errors.New("JWT secret must be at least 32 characters")
+	}
+	if ttl <= 0 {
+		return "", errors.New("JWT access token TTL must be positive")
+	}
+
+	now := time.Now()
+	claims := Claims{
+		UserID: user.ID,
+		Email:  user.Email,
+		Role:   user.Role,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    issuer,
+			Subject:   fmt.Sprintf("%d", user.ID),
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
+			NotBefore: jwt.NewNumericDate(now),
+		},
+	}
+
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
+}
+
+func ParseToken(tokenString, secret, issuer string) (User, error) {
+	if len(secret) < 32 {
+		return User{}, errors.New("JWT secret must be at least 32 characters")
+	}
+
+	var claims Claims
+	token, err := jwt.ParseWithClaims(tokenString, &claims, func(token *jwt.Token) (any, error) {
+		if token.Method != jwt.SigningMethodHS256 {
+			return nil, fmt.Errorf("unexpected JWT signing method: %s", token.Method.Alg())
+		}
+		return []byte(secret), nil
+	}, jwt.WithIssuer(issuer))
+	if err != nil {
+		return User{}, err
+	}
+	if !token.Valid || claims.UserID <= 0 || claims.Email == "" || claims.Role == "" {
+		return User{}, errors.New("invalid JWT claims")
+	}
+
+	return User{ID: claims.UserID, Email: claims.Email, Role: claims.Role}, nil
+}
+
+func BearerToken(r *http.Request) (string, error) {
+	value := strings.TrimSpace(r.Header.Get("Authorization"))
+	const prefix = "Bearer "
+	if !strings.HasPrefix(value, prefix) {
+		return "", errors.New("missing bearer token")
+	}
+	token := strings.TrimSpace(strings.TrimPrefix(value, prefix))
+	if token == "" {
+		return "", errors.New("missing bearer token")
+	}
+	return token, nil
+}
+===== internal\auth\middleware.go =====
+package auth
+
+import "net/http"
+
+func RequireAuth(secret, issuer string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			rawToken, err := BearerToken(r)
+			if err != nil {
+				writeUnauthorized(w)
+				return
+			}
+
+			user, err := ParseToken(rawToken, secret, issuer)
+			if err != nil {
+				writeUnauthorized(w)
+				return
+			}
+
+			ctx := withUser(r.Context(), user)
+			requestWithUser := r.WithContext(ctx)
+
+			next.ServeHTTP(w, requestWithUser)
+		})
+	}
+}
+
+func RequireRoles(roles ...string) func(http.Handler) http.Handler {
+	allowedRoles := make(map[string]struct{}, len(roles))
+
+	for _, role := range roles {
+		allowedRoles[role] = struct{}{}
+	}
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user, ok := UserFromContext(r.Context())
+			if !ok {
+				writeUnauthorized(w)
+				return
+			}
+
+			if _, allowed := allowedRoles[user.Role]; !allowed {
+				writeForbidden(w)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func writeUnauthorized(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", "Bearer")
+
+	writeJSON(
+		w,
+		http.StatusUnauthorized,
+		map[string]string{
+			"error": "unauthorized",
+		},
+	)
+}
+
+func writeForbidden(w http.ResponseWriter) {
+	writeJSON(
+		w,
+		http.StatusForbidden,
+		map[string]string{
+			"error": "forbidden",
+		},
+	)
+}
+===== internal\auth\models.go =====
+package auth
+
+import "context"
+
+type User struct {
+	ID           int64  `json:"id"`
+	Email        string `json:"email"`
+	PasswordHash string `json:"-"`
+	Role         string `json:"role"`
+}
+
+type LoginInput struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type LoginResponse struct {
+	AccessToken string `json:"access_token"`
+	TokenType   string `json:"token_type"`
+	ExpiresIn   int64  `json:"expires_in"`
+	User        User   `json:"user"`
+}
+
+type contextKey string
+
+const userContextKey contextKey = "authenticated_user"
+
+func withUser(ctx context.Context, user User) context.Context {
+	return context.WithValue(ctx, userContextKey, user)
+}
+
+func UserFromContext(ctx context.Context) (User, bool) {
+	user, ok := ctx.Value(userContextKey).(User)
+	return user, ok
+}
+===== internal\httpapi\server.go =====
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"timss/internal/auth"
+	"timss/internal/config"
+	"timss/internal/users"
+)
+
+func New(
+	pool *pgxpool.Pool,
+	cfg config.Config,
+) http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc(
+		"GET /health",
+		health(pool),
+	)
+
+	userRepository := users.NewRepository(pool)
+
+	authService := auth.NewService(
+		userRepository,
+		cfg.JWTSecret,
+		cfg.JWTIssuer,
+		cfg.JWTAccessTTL,
+	)
+
+	authHandler := newAuthHandler(authService)
+
+	mux.HandleFunc(
+		"POST /api/auth/login",
+		authHandler.login,
+	)
+
+	return mux
+}
+
+func health(pool *pgxpool.Pool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		err := pool.Ping(
+			context.WithoutCancel(r.Context()),
+		)
+		if err != nil {
+			writeJSON(
+				w,
+				http.StatusServiceUnavailable,
+				map[string]string{
+					"status": "unhealthy",
+				},
+			)
+			return
+		}
+
+		writeJSON(
+			w,
+			http.StatusOK,
+			map[string]string{
+				"status": "ok",
+			},
+		)
+	}
+}
+
+func writeJSON(
+	w http.ResponseWriter,
+	status int,
+	value any,
+) {
+	w.Header().Set(
+		"Content-Type",
+		"application/json",
+	)
+
+	w.WriteHeader(status)
+
+	_ = json.NewEncoder(w).Encode(value)
+}
+===== cmd\hash-password\main.go =====
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+func main() {
+	fmt.Print("Password: ")
+
+	password, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read password: %v\n", err)
+		os.Exit(1)
+	}
+
+	password = strings.TrimRight(password, "\r\n")
+
+	if len(password) < 8 {
+		fmt.Fprintln(
+			os.Stderr,
+			"password must be at least 8 characters",
+		)
+		os.Exit(1)
+	}
+
+	hash, err := bcrypt.GenerateFromPassword(
+		[]byte(password),
+		bcrypt.DefaultCost,
+	)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "hash password: %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Println(string(hash))
+}
