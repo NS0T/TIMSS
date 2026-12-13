@@ -1,5 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TimssHeader extends StatelessWidget implements PreferredSizeWidget {
   const TimssHeader({super.key});
@@ -13,8 +13,10 @@ class TimssHeader extends StatelessWidget implements PreferredSizeWidget {
     backgroundColor: const Color(0xFF27448F),
     elevation: 0,
     automaticallyImplyLeading: false,
-    flexibleSpace: Stack(
-      children: [
+    flexibleSpace: SafeArea(
+      bottom: false,
+      child: Stack(
+        children: [
         Positioned(
           left: -3,
           top: 2,
@@ -60,7 +62,8 @@ class TimssHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
         ),
-      ],
+        ],
+      ),
     ),
   );
 }

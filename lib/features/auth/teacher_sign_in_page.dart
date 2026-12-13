@@ -1,7 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/localization/app_locale.dart';
+import '../../core/network/api_client.dart';
+import '../teacher/teacher_app_shell.dart';
+import 'auth_repository.dart';
+import 'student_login_page.dart';
 
 class TeacherSignInPage extends StatefulWidget {
-  const TeacherSignInPage({super.key});
+  const TeacherSignInPage({super.key, this.onStudentLogin});
+
+  final Future<void> Function(String fullName, String password)? onStudentLogin;
 
   @override
   State<TeacherSignInPage> createState() => _TeacherSignInPageState();
@@ -11,7 +19,9 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _authRepository = AuthRepository();
   bool _hidePassword = true;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -20,15 +30,47 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Teacher authentication will be available after the backend is connected.',
-        ),
+  void _openStudentLogin() {
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudentLoginPage(onLogin: widget.onStudentLogin!),
       ),
     );
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+
+    try {
+      await _authRepository.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const TeacherAppShell()),
+        (route) => false,
+      );
+    } on ApiException catch (error) {
+      _showMessage(error.message);
+    } on Exception catch (error) {
+      debugPrint('Login error: $error');
+      _showMessage('Could not connect to the server.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -42,7 +84,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
         elevation: 0,
         leading: IconButton(
           tooltip: 'Back to student sign in',
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).maybePop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
       ),
@@ -68,7 +110,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'TIMSS',
                     style: TextStyle(
                       fontSize: 34,
@@ -78,8 +120,8 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Teacher sign in',
+                  Text(
+                    context.tr('teacherSignIn'),
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -87,8 +129,8 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Sign in with your teacher account',
+                  Text(
+                    context.tr('teacherSignInSubtitle'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: Color(0xFF68738A)),
                   ),
@@ -107,7 +149,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _label('Email address'),
+                            _label(context.tr('email')),
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -115,21 +157,23 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                               autocorrect: false,
                               enableSuggestions: false,
                               decoration: _decoration(
-                                'Enter your email address',
+                                context.tr('enterEmail'),
                                 Icons.email_outlined,
                               ),
                               validator: (value) {
                                 final email = (value ?? '').trim();
-                                if (email.isEmpty)
-                                  return 'Email address is required';
+                                if (email.isEmpty) {
+                                  return context.tr('emailRequired');
+                                }
                                 if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                    .hasMatch(email))
-                                  return 'Enter a valid email address';
+                                    .hasMatch(email)) {
+                                  return context.tr('validEmail');
+                                }
                                 return null;
                               },
                             ),
                             const SizedBox(height: 16),
-                            _label('Password'),
+                            _label(context.tr('password')),
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _hidePassword,
@@ -137,7 +181,7 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                               onFieldSubmitted: (_) => _submit(),
                               decoration:
                                   _decoration(
-                                    'Enter your password',
+                                    context.tr('enterPassword'),
                                     Icons.lock_outline,
                                   ).copyWith(
                                     suffixIcon: IconButton(
@@ -156,32 +200,41 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                                   ),
                               validator: (value) =>
                                   (value == null || value.isEmpty)
-                                  ? 'Password is required'
+                                  ? context.tr('passwordRequired')
                                   : null,
                             ),
                             const SizedBox(height: 22),
                             SizedBox(
                               height: 52,
                               child: FilledButton(
-                                onPressed: _submit,
+                                onPressed: _isSubmitting ? null : _submit,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF27448F),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(13),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Sign in as teacher',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                                child: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : Text(
+                                        context.tr('signInTeacher'),
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Note: Teacher accounts can only be created by the school. They cannot be created through the application or the website.',
+                            Text(
+                              context.tr('teacherAccountNote'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Color.fromARGB(255, 252, 36, 21),
@@ -189,6 +242,17 @@ class _TeacherSignInPageState extends State<TeacherSignInPage> {
                                 height: 1.4,
                               ),
                             ),
+                            if (widget.onStudentLogin != null) ...[
+                              const SizedBox(height: 10),
+                              OutlinedButton.icon(
+                                onPressed: _openStudentLogin,
+                                icon: const Icon(
+                                  Icons.person_outline,
+                                  size: 18,
+                                ),
+                                label: Text(context.tr('studentSignIn')),
+                              ),
+                            ],
                           ],
                         ),
                       ),

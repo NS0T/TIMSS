@@ -1,33 +1,37 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/network/api_config.dart';
+import '../../core/localization/app_locale.dart';
+import '../auth/auth_repository.dart';
 import '../../domain/exam_question_models.dart';
 import 'question_renderer.dart';
 
 abstract interface class ExamRepository {
   Future<ExamData> getExam(String examId);
-  Future<void> submitExam(String examId, List<Answer> answers);
+  Future<ExamResult> submitExam(String examId, List<Answer> answers);
 }
 
 class ApiExamRepository implements ExamRepository {
-  const ApiExamRepository({this.token});
-
-  static const baseUrl = String.fromEnvironment('API_URL');
-  final String? token;
+  const ApiExamRepository();
 
   Future<dynamic> _request(String method, String path, [Object? body]) async {
-    if (baseUrl.isEmpty) throw Exception('API_URL is not set');
+    final token = await AuthRepository().accessToken();
     final headers = <String, String>{
       'Accept': 'application/json',
       if (body != null) 'Content-Type': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
     };
-    final uri = Uri.parse('$baseUrl$path');
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     final response = method == 'GET'
-        ? await http.get(uri, headers: headers)
-        : await http.post(uri, headers: headers, body: jsonEncode(body));
+        ? await http
+              .get(uri, headers: headers)
+              .timeout(const Duration(seconds: 15))
+        : await http
+              .post(uri, headers: headers, body: jsonEncode(body))
+              .timeout(const Duration(seconds: 15));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Server error ${response.statusCode}');
     }
@@ -37,15 +41,40 @@ class ApiExamRepository implements ExamRepository {
 
   @override
   Future<ExamData> getExam(String examId) async => ExamData.fromJson(
-    await _request('GET', '/api/exams/$examId') as Map<String, dynamic>,
+    await _request('GET', '/api/student/exams/$examId') as Map<String, dynamic>,
   );
 
   @override
-  Future<void> submitExam(String examId, List<Answer> answers) async {
-    await _request('POST', '/api/exams/$examId/submit', {
+  Future<ExamResult> submitExam(String examId, List<Answer> answers) async {
+    final data = await _request('POST', '/api/student/exams/$examId/submit', {
       'answers': answers.map((answer) => answer.toJson()).toList(),
     });
+    return ExamResult.fromJson(data as Map<String, dynamic>);
   }
+}
+
+class ExamResult {
+  const ExamResult({
+    required this.score,
+    required this.total,
+    required this.correctCount,
+    required this.questionCount,
+    required this.percentage,
+  });
+
+  final double score;
+  final double total;
+  final int correctCount;
+  final int questionCount;
+  final double percentage;
+
+  factory ExamResult.fromJson(Map<String, dynamic> json) => ExamResult(
+    score: (json['score'] as num).toDouble(),
+    total: (json['total'] as num).toDouble(),
+    correctCount: (json['correct_count'] as num).toInt(),
+    questionCount: (json['question_count'] as num).toInt(),
+    percentage: (json['percentage'] as num).toDouble(),
+  );
 }
 
 class ExamData {
@@ -107,11 +136,19 @@ class _ExamPageState extends State<ExamPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null) return _stateMessage('Unable to load the exam', _load);
-    if (exam == null)
+    if (error != null) {
+      return _stateMessage(
+        'Unable to load the exam',
+        _load,
+        error.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+    if (exam == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (exam!.questions.isEmpty)
+    }
+    if (exam!.questions.isEmpty) {
       return _stateMessage('No questions are available for this exam', null);
+    }
 
     final question = exam!.questions[currentIndex];
     return Scaffold(
@@ -119,7 +156,7 @@ class _ExamPageState extends State<ExamPage> {
       appBar: AppBar(
         backgroundColor: examNavy,
         foregroundColor: Colors.white,
-        title: Text(exam!.title),
+        title: Text(localizedExamTitle(context, exam!.title)),
         centerTitle: true,
         actions: [
           Padding(
@@ -285,29 +322,114 @@ class _ExamPageState extends State<ExamPage> {
     return '$minutes:${remaining.toString().padLeft(2, '0')}';
   }
 
-  Widget _stateMessage(String message, VoidCallback? retry) => Scaffold(
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message),
-          if (retry != null)
-            TextButton(onPressed: retry, child: const Text('Try again')),
-        ],
-      ),
-    ),
-  );
+  Widget _stateMessage(String message, VoidCallback? retry, [String? detail]) =>
+      Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(message),
+              if (detail != null) ...[
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(detail, textAlign: TextAlign.center),
+                ),
+              ],
+              if (retry != null)
+                TextButton(onPressed: retry, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      );
 
   Future<void> _submit() async {
+    if (answers.length != exam!.questions.length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Answer every question before submitting.'),
+        ),
+      );
+      return;
+    }
     setState(() => submitting = true);
     try {
-      await widget.repository.submitExam(
+      final result = await widget.repository.submitExam(
         widget.examId,
         answers.values.toList(),
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => _ExamResultPage(title: exam!.title, result: result),
+        ),
+      );
     } finally {
       if (mounted) setState(() => submitting = false);
     }
   }
+}
+
+class _ExamResultPage extends StatelessWidget {
+  const _ExamResultPage({required this.title, required this.result});
+
+  final String title;
+  final ExamResult result;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Exam result')),
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.emoji_events_outlined,
+                    size: 56,
+                    color: examBlue,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    '${result.percentage.toStringAsFixed(0)}%',
+                    style: const TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.w800,
+                      color: examNavy,
+                    ),
+                  ),
+                  Text(
+                    'Score: ${result.score.toStringAsFixed(0)} / ${result.total.toStringAsFixed(0)}',
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${result.correctCount} correct out of ${result.questionCount} questions',
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Back to exams'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

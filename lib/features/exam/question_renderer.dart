@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exam_question_models.dart';
 
@@ -42,7 +42,9 @@ class _QuestionRendererState extends State<QuestionRenderer> {
   void dispose() {
     textController.dispose();
     numericController.dispose();
-    for (final controller in blankControllers.values) controller.dispose();
+    for (final controller in blankControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -210,7 +212,7 @@ class _QuestionRendererState extends State<QuestionRenderer> {
             const SizedBox(width: 12),
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: matchingValues[pair.left],
+                initialValue: matchingValues[pair.left],
                 items: choices
                     .map(
                       (choice) =>

@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/api_config.dart';
+import '../../core/localization/app_locale.dart';
+import '../shared/timss_header.dart';
 import 'teacher_async_view.dart';
 import 'teacher_models.dart';
 import 'teacher_repository.dart';
@@ -11,13 +14,17 @@ class TeacherStudentsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('All students')),
-    body: AsyncView<List<StudentRecord>>(
-      load: repository.fetchStudents,
-      builder: (context, students) => [
-        if (students.isEmpty) const Center(child: Text('No students yet')),
-        for (final student in students) StudentTile(student),
-      ],
+    appBar: const TimssHeader(),
+    body: SafeArea(
+      top: false,
+      child: AsyncView<List<StudentRecord>>(
+        load: repository.fetchStudents,
+        builder: (context, students) => [
+          Text(context.tr('allStudents'), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+          if (students.isEmpty) const Center(child: Text('No students yet')),
+          for (final student in students) StudentTile(student),
+        ],
+      ),
     ),
   );
 }
@@ -33,7 +40,7 @@ class StudentTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
-        backgroundImage: photo == null ? null : NetworkImage(photo),
+        backgroundImage: photo == null ? null : NetworkImage(_absolutePhotoUrl(photo)),
         child: photo == null ? const Icon(Icons.person_outline) : null,
       ),
       title: Text(student.name),
@@ -45,3 +52,7 @@ class StudentTile extends StatelessWidget {
     );
   }
 }
+
+String _absolutePhotoUrl(String photoUrl) => photoUrl.startsWith('http')
+    ? photoUrl
+    : '${ApiConfig.baseUrl}$photoUrl';

@@ -1,15 +1,21 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/student_dashboard_models.dart';
 import '../shared/timss_header.dart';
+import '../auth/student_repository.dart';
 
 /// Renders only backend-supplied dashboard values. With no [data], all
 /// student fields and scores deliberately remain unavailable.
 class StudentDashboardPage extends StatelessWidget {
-  const StudentDashboardPage({super.key, this.data});
+  const StudentDashboardPage({
+    super.key,
+    this.data,
+    this.repository = const StudentRepository(),
+  });
 
   final StudentDashboardData? data;
+  final StudentRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -18,66 +24,97 @@ class StudentDashboardPage extends StatelessWidget {
         : Colors.black;
     return Scaffold(
       appBar: const TimssHeader(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Dashboard', style: _pageTitleStyle(foreground)),
-            const SizedBox(height: 28),
-            _StudentSummary(data: data?.profile),
-            const SizedBox(height: 20),
-            Text('Last recorded score:', style: _sectionTitleStyle(foreground)),
-            const SizedBox(height: 12),
-            _ScoreSection(
-              title: 'Science',
-              foreground: foreground,
-              scores: data?.latestTopicScores ?? const [],
-              topics: [
-                _ScoreTopic('science-biology', 'Biology', Color(0xFFA7F3D0)),
-                _ScoreTopic('science-physics', 'Physics', Color(0xFFBFDBFE)),
-                _ScoreTopic(
-                  'science-earth-science',
-                  'Earth Science',
-                  Color(0xFFFDE68A),
+      body: FutureBuilder<StudentDashboardData>(
+        future: data == null ? repository.dashboard() : Future.value(data),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Could not load dashboard: ${snapshot.error.toString().replaceFirst('Exception: ', '')}',
+                  textAlign: TextAlign.center,
                 ),
-                _ScoreTopic(
-                  'science-chemistry',
-                  'Chemistry',
-                  Color(0xFFDDD6FE),
+              ),
+            );
+          }
+          final loaded = snapshot.data;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Dashboard', style: _pageTitleStyle(foreground)),
+                const SizedBox(height: 28),
+                _StudentSummary(data: loaded?.profile),
+                const SizedBox(height: 20),
+                Text(
+                  'Last recorded score:',
+                  style: _sectionTitleStyle(foreground),
+                ),
+                const SizedBox(height: 12),
+                _ScoreSection(
+                  title: 'Science',
+                  foreground: foreground,
+                  scores: loaded?.latestTopicScores ?? const [],
+                  topics: [
+                    _ScoreTopic(
+                      'science-biology',
+                      'Biology',
+                      Color(0xFFA7F3D0),
+                    ),
+                    _ScoreTopic(
+                      'science-physics',
+                      'Physics',
+                      Color(0xFFBFDBFE),
+                    ),
+                    _ScoreTopic(
+                      'science-earth-science',
+                      'Earth Science',
+                      Color(0xFFFDE68A),
+                    ),
+                    _ScoreTopic(
+                      'science-chemistry',
+                      'Chemistry',
+                      Color(0xFFDDD6FE),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                _ScoreSection(
+                  title: 'Mathematics',
+                  foreground: foreground,
+                  scores: loaded?.latestTopicScores ?? const [],
+                  topics: [
+                    _ScoreTopic(
+                      'mathematics-numbers',
+                      'Numbers',
+                      Color(0xFFFECDD3),
+                    ),
+                    _ScoreTopic(
+                      'mathematics-algebra',
+                      'Algebra',
+                      Color(0xFFFED7AA),
+                    ),
+                    _ScoreTopic(
+                      'mathematics-geometry-measurement',
+                      'Geometry & Measurement',
+                      Color(0xFFA5F3FC),
+                    ),
+                    _ScoreTopic(
+                      'mathematics-data-probability',
+                      'Data & Probability',
+                      Color(0xFFE9D5FF),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 28),
-            _ScoreSection(
-              title: 'Mathematics',
-              foreground: foreground,
-              scores: data?.latestTopicScores ?? const [],
-              topics: [
-                _ScoreTopic(
-                  'mathematics-numbers',
-                  'Numbers',
-                  Color(0xFFFECDD3),
-                ),
-                _ScoreTopic(
-                  'mathematics-algebra',
-                  'Algebra',
-                  Color(0xFFFED7AA),
-                ),
-                _ScoreTopic(
-                  'mathematics-geometry-measurement',
-                  'Geometry & Measurement',
-                  Color(0xFFA5F3FC),
-                ),
-                _ScoreTopic(
-                  'mathematics-data-probability',
-                  'Data & Probability',
-                  Color(0xFFE9D5FF),
-                ),
-              ],
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -210,7 +247,10 @@ class _ScoreCard extends StatelessWidget {
         ),
         const Spacer(),
         Text(
-          score == null ? '- / 5' : '${score!.score} / ${score!.maximumScore}',
+          score == null
+              ? '- / 5'
+              : '${_format(score!.score)} / ${_format(score!.maximumScore)}',
+          textDirection: TextDirection.ltr,
           style: _scoreStyle,
         ),
       ],
@@ -229,3 +269,6 @@ final _scoreStyle = GoogleFonts.roboto(
   fontSize: 20,
   fontWeight: FontWeight.w500,
 );
+
+String _format(num value) =>
+    value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);

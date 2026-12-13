@@ -1,58 +1,83 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exam_history_models.dart';
 import '../shared/timss_header.dart';
+import '../auth/student_repository.dart';
 
 /// A history entry is rendered once per attempt. Retaking an exam never
 /// overwrites an earlier card in this view.
 class ExamHistoryPage extends StatelessWidget {
-  const ExamHistoryPage({super.key, this.data});
+  const ExamHistoryPage({
+    super.key,
+    this.data,
+    this.repository = const StudentRepository(),
+  });
 
   final ExamHistoryData? data;
+  final StudentRepository repository;
 
   @override
   Widget build(BuildContext context) {
     final foreground = Theme.of(context).brightness == Brightness.dark
         ? Colors.white
         : Colors.black;
-    final attempts = List<ExamHistoryEntry>.of(
-      data?.attempts ?? const <ExamHistoryEntry>[],
-    )..sort((a, b) => b.completedAt.compareTo(a.completedAt));
-
     return Scaffold(
       appBar: const TimssHeader(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('History', style: _pageTitleStyle(foreground)),
-            const SizedBox(height: 24),
-            Row(
+      body: FutureBuilder<ExamHistoryData>(
+        future: data == null ? repository.history() : Future.value(data),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Could not load history: ${snapshot.error.toString().replaceFirst('Exception: ', '')}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+          final loaded = snapshot.data;
+          final attempts = List<ExamHistoryEntry>.of(
+            loaded?.attempts ?? const [],
+          )..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: _StatCard(
-                    label: 'Total exams taken:',
-                    value: data?.totalExamsTaken.toString() ?? '-',
-                  ),
+                Text('History', style: _pageTitleStyle(foreground)),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        label: 'Total exams taken:',
+                        value: loaded?.totalExamsTaken.toString() ?? '-',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatCard(
+                        label: 'Average Score:',
+                        value: loaded?.averageScore?.toStringAsFixed(1) ?? '-',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _StatCard(
-                    label: 'Average Score:',
-                    value: data?.averageScore?.toString() ?? '-',
-                  ),
-                ),
+                const SizedBox(height: 26),
+                if (attempts.isEmpty)
+                  const _EmptyHistoryPanel()
+                else
+                  _AttemptList(attempts: attempts),
               ],
             ),
-            const SizedBox(height: 26),
-            if (attempts.isEmpty)
-              const _EmptyHistoryPanel()
-            else
-              _AttemptList(attempts: attempts),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -167,7 +192,11 @@ class _AttemptCard extends StatelessWidget {
             ],
           ),
         ),
-        Text('${attempt.score} / ${attempt.maximumScore}', style: _scoreStyle),
+        Text(
+          '${_formatScore(attempt.score)} / ${_formatScore(attempt.maximumScore)}',
+          textDirection: TextDirection.ltr,
+          style: _scoreStyle,
+        ),
       ],
     ),
   );
@@ -192,3 +221,6 @@ final _scoreStyle = GoogleFonts.roboto(
   fontSize: 20,
   fontWeight: FontWeight.w800,
 );
+
+String _formatScore(num value) =>
+    value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);

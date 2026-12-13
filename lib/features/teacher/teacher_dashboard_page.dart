@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../shared/timss_header.dart';
 import 'teacher_async_view.dart';
@@ -17,10 +17,12 @@ class TeacherDashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const TimssHeader(),
-      body: AsyncView<TeacherDashboard>(
-        load: repository.fetchDashboard,
-        builder: (context, data) => [
-          const Text(
+      body: SafeArea(
+        top: false,
+        child: AsyncView<TeacherDashboard>(
+          load: repository.fetchDashboard,
+          builder: (context, data) => [
+          Text(
             'Teacher’s Dashboard',
             style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
           ),
@@ -65,7 +67,8 @@ class TeacherDashboardPage extends StatelessWidget {
           _StatCard('Weakest subject', _subject(data.weakestSubject)),
           const SizedBox(height: 10),
           _StatCard('Strongest subject', _subject(data.strongestSubject)),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AsyncView<T> extends StatefulWidget {
   const AsyncView({super.key, required this.load, required this.builder});

@@ -2,8 +2,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
 import 'package:iconify_flutter/icons/lucide.dart';
 import 'package:iconify_flutter/icons/mdi.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_locale.dart';
 import '../../domain/exam_models.dart';
 import '../exam/exam_instructions_page.dart';
 import '../shared/timss_header.dart';
@@ -22,9 +23,9 @@ class HomePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Home', style: _titleStyle(44, textColor)),
+            Text(context.tr('home'), style: _titleStyle(44, textColor)),
             const SizedBox(height: 28),
-            Text('4th Grade', style: _titleStyle(29, textColor)),
+            Text(localized(context, '4th Grade', '\u0627\u0644\u0635\u0641 \u0627\u0644\u0631\u0627\u0628\u0639'), style: _titleStyle(29, textColor)),
             const SizedBox(height: 10),
             Row(
               children: const [
@@ -40,9 +41,9 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 12),
             const _UnavailableFullExam(),
             const SizedBox(height: 34),
-            Text('8th Grade', style: _titleStyle(29, textColor)),
+            Text(localized(context, '8th Grade', '\u0627\u0644\u0635\u0641 \u0627\u0644\u062b\u0627\u0645\u0646'), style: _titleStyle(29, textColor)),
             const SizedBox(height: 16),
-            const _SectionTitle('Science'),
+            _SectionTitle(localized(context, 'Science', '\u0627\u0644\u0639\u0644\u0648\u0645')),
             const SizedBox(height: 10),
             _topicSlider(context, science, const [
               ('Biology', _biology, Color(0xFFA7F3D0)),
@@ -51,7 +52,7 @@ class HomePage extends StatelessWidget {
               ('Chemistry', _chemistry, Color(0xFFDDD6FE)),
             ]),
             const SizedBox(height: 22),
-            const _SectionTitle('Mathematics'),
+            _SectionTitle(localized(context, 'Mathematics', '\u0627\u0644\u0631\u064a\u0627\u0636\u064a\u0627\u062a')),
             const SizedBox(height: 10),
             _topicSlider(context, mathematics, const [
               ('Numbers', _numbers, Color(0xFFFECDD3)),

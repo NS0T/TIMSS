@@ -22,6 +22,10 @@ func New(
 		"GET /health",
 		health(pool),
 	)
+	mux.Handle(
+		"GET /uploads/",
+		http.StripPrefix("/uploads/", http.FileServer(http.Dir("uploads"))),
+	)
 
 	userRepository := users.NewRepository(pool)
 
@@ -38,8 +42,18 @@ func New(
 		"POST /api/auth/login",
 		authHandler.login,
 	)
-	
+	mux.HandleFunc(
+		"POST /api/auth/students/register",
+		authHandler.registerStudent,
+	)
+	mux.HandleFunc(
+		"POST /api/auth/students/login",
+		authHandler.loginStudent,
+	)
+
 	registerTeacherRoutes(mux, pool, cfg)
+	registerStudentRoutes(mux, pool, cfg)
+	registerStudentExamRoutes(mux, pool, cfg)
 	return mux
 }
 

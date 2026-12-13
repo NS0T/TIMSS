@@ -1,6 +1,8 @@
 import 'package:iconify_flutter/iconify_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/api_config.dart';
+import '../../core/localization/app_locale.dart';
 import '../auth/student_profile.dart';
 import '../dashboard/student_dashboard_page.dart';
 import '../history/exam_history_page.dart';
@@ -62,6 +64,7 @@ class _AppShellState extends State<AppShell> {
             .trim()
             .split(RegExp(r'\s+'))
             .first,
+        photoUrl: widget.studentProfile.photoUrl,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),
@@ -75,11 +78,13 @@ class _StudentNavigationBar extends StatelessWidget {
     required this.firstName,
     required this.selectedIndex,
     required this.onDestinationSelected,
+    this.photoUrl,
   });
 
   final String firstName;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+  final String? photoUrl;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -98,7 +103,7 @@ class _StudentNavigationBar extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 7),
             child: Row(
               children: [
-                const _Avatar(),
+                _Avatar(photoUrl: photoUrl),
                 const SizedBox(width: 8),
                 Text(
                   firstName,
@@ -116,25 +121,25 @@ class _StudentNavigationBar extends StatelessWidget {
           ),
           const Spacer(),
           _NavigationButton(
-            label: 'Home',
+            label: context.tr('home'),
             icon: Icons.home,
             selected: selectedIndex == 0,
             onTap: () => onDestinationSelected(0),
           ),
           _NavigationButton(
-            label: 'Dashboard',
+            label: context.tr('dashboard'),
             icon: Icons.dashboard,
             selected: selectedIndex == 1,
             onTap: () => onDestinationSelected(1),
           ),
           _NavigationButton(
-            label: 'History',
+            label: context.tr('history'),
             icon: Icons.history,
             selected: selectedIndex == 2,
             onTap: () => onDestinationSelected(2),
           ),
           _NavigationButton(
-            label: 'Settings',
+            label: context.tr('settings'),
             icon: Icons.settings_sharp,
             selected: selectedIndex == 3,
             onTap: () => onDestinationSelected(3),
@@ -146,15 +151,24 @@ class _StudentNavigationBar extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar();
+  const _Avatar({this.photoUrl});
+
+  final String? photoUrl;
 
   @override
   Widget build(BuildContext context) => CircleAvatar(
     radius: 16,
     backgroundColor: const Color(0xFFD9D9D9),
-    child: const SizedBox(width: 19, height: 19, child: Iconify(_personIcon)),
+    backgroundImage: photoUrl == null ? null : NetworkImage(_absolutePhotoUrl(photoUrl!)),
+    child: photoUrl == null
+        ? const SizedBox(width: 19, height: 19, child: Iconify(_personIcon))
+        : null,
   );
 }
+
+String _absolutePhotoUrl(String photoUrl) => photoUrl.startsWith('http')
+    ? photoUrl
+    : '${ApiConfig.baseUrl}$photoUrl';
 
 class _NavigationButton extends StatelessWidget {
   const _NavigationButton({
@@ -173,7 +187,7 @@ class _NavigationButton extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: label,
     child: Material(
-      color: selected ? Colors.white.withOpacity(0.16) : Colors.transparent,
+      color: selected ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,

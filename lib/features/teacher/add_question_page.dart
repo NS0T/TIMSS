@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/exam_question_models.dart';
 
@@ -52,7 +52,7 @@ class _AddQuestionPageState extends State<AddQuestionPage> {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<QuestionType>(
-            value: selectedType,
+            initialValue: selectedType,
             items: QuestionType.values
                 .map(
                   (type) =>

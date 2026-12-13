@@ -1,12 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_locale.dart';
 import 'student_profile.dart';
+import 'student_login_page.dart';
 import 'teacher_sign_in_page.dart';
 
 class StudentSignInPage extends StatefulWidget {
-  const StudentSignInPage({super.key, required this.onContinue});
+  const StudentSignInPage({
+    super.key,
+    required this.onRegister,
+    required this.onLogin,
+  });
 
-  final ValueChanged<StudentProfile> onContinue;
+  final Future<void> Function(StudentProfile profile, String password)
+  onRegister;
+  final Future<void> Function(String fullName, String password) onLogin;
 
   @override
   State<StudentSignInPage> createState() => _StudentSignInPageState();
@@ -27,7 +35,9 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
   final _passwordController = TextEditingController();
   String? _school;
   String? _section;
+  int _grade = 8;
   bool _hidePassword = true;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -36,15 +46,27 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    widget.onContinue(
-      StudentProfile(
-        fullName: _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' '),
-        school: _school!,
-        section: _section!,
-      ),
-    );
+    setState(() => _submitting = true);
+    try {
+      await widget.onRegister(
+        StudentProfile(
+          fullName: _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' '),
+          school: _school!,
+          section: _section!,
+          grade: _grade,
+        ),
+        _passwordController.text,
+      );
+      _passwordController.clear();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   @override
@@ -84,8 +106,8 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Student sign in',
+                  Text(
+                    context.tr('studentSignIn'),
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -94,7 +116,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Enter your student details to continue',
+                    'Create your student account to continue',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: Color(0xFF68738A)),
                   ),
@@ -113,7 +135,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _label('Full name (four parts)'),
+                            _label(context.tr('fullName')),
                             TextFormField(
                               controller: _nameController,
                               keyboardType: TextInputType.text,
@@ -132,8 +154,9 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                   ),
                               validator: (value) {
                                 final name = (value ?? '').trim();
-                                if (name.isEmpty)
+                                if (name.isEmpty) {
                                   return 'Student name is required';
+                                }
                                 if (!RegExp(
                                   r'^[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]+$',
                                 ).hasMatch(name)) {
@@ -143,13 +166,14 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                     .split(RegExp(r'\s+'))
                                     .where((part) => part.isNotEmpty)
                                     .toList();
-                                if (parts.length != 4)
+                                if (parts.length != 4) {
                                   return 'Enter exactly four name parts';
+                                }
                                 return null;
                               },
                             ),
                             const SizedBox(height: 15),
-                            _label('Password'),
+                            _label(context.tr('password')),
                             TextFormField(
                               controller: _passwordController,
                               obscureText: _hidePassword,
@@ -173,18 +197,47 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                       ),
                                     ),
                                   ),
-                              validator: (value) =>
-                                  (value == null || value.isEmpty)
-                                  ? 'Password is required'
-                                  : null,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Password is required';
+                                }
+                                if (value.length < 8) {
+                                  return 'Use at least 8 characters';
+                                }
+                                return null;
+                              },
                             ),
                             const SizedBox(height: 15),
-                            _label('School'),
+                            _label(context.tr('grade')),
+                            DropdownButtonFormField<int>(
+                              initialValue: _grade,
+                              decoration: _decoration(
+                                context.tr('grade'),
+                                Icons.class_outlined,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: 4,
+                                  child: Text(context.tr('grade4')),
+                                ),
+                                DropdownMenuItem(
+                                  value: 8,
+                                  child: Text(context.tr('grade8')),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() => _grade = value);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 15),
+                            _label(context.tr('school')),
                             DropdownButtonFormField<String>(
-                              value: _school,
+                              initialValue: _school,
                               isExpanded: true,
                               decoration: _decoration(
-                                'Select your school',
+                                context.tr('selectSchool'),
                                 Icons.account_balance_outlined,
                               ),
                               items: _schools
@@ -202,15 +255,16 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                   .toList(),
                               onChanged: (value) =>
                                   setState(() => _school = value),
-                              validator: (value) =>
-                                  value == null ? 'Select your school' : null,
+                              validator: (value) => value == null
+                                  ? context.tr('selectSchool')
+                                  : null,
                             ),
                             const SizedBox(height: 15),
-                            _label('Section'),
+                            _label(context.tr('section')),
                             DropdownButtonFormField<String>(
-                              value: _section,
+                              initialValue: _section,
                               decoration: _decoration(
-                                'Select your section',
+                                context.tr('selectSection'),
                                 Icons.groups_outlined,
                               ),
                               items: _sections
@@ -223,22 +277,25 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                   .toList(),
                               onChanged: (value) =>
                                   setState(() => _section = value),
-                              validator: (value) =>
-                                  value == null ? 'Select your section' : null,
+                              validator: (value) => value == null
+                                  ? context.tr('selectSection')
+                                  : null,
                             ),
                             const SizedBox(height: 22),
                             SizedBox(
                               height: 52,
                               child: FilledButton(
-                                onPressed: _submit,
+                                onPressed: _submitting ? null : _submit,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF27448F),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(13),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Continue as student',
+                                child: Text(
+                                  _submitting
+                                      ? 'Creating account…'
+                                      : context.tr('createStudentAccount'),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -247,12 +304,27 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                               ),
                             ),
                             const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => StudentLoginPage(
+                                          onLogin: widget.onLogin,
+                                        ),
+                                      ),
+                                    ),
+                              child: Text(context.tr('alreadyHaveAccount')),
+                            ),
+                            const SizedBox(height: 4),
                             SizedBox(
                               height: 46,
                               child: OutlinedButton(
                                 onPressed: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => const TeacherSignInPage(),
+                                    builder: (_) => TeacherSignInPage(
+                                      onStudentLogin: widget.onLogin,
+                                    ),
                                   ),
                                 ),
                                 style: OutlinedButton.styleFrom(
@@ -260,7 +332,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                     borderRadius: BorderRadius.circular(13),
                                   ),
                                 ),
-                                child: const Text('Teacher sign in'),
+                                child: Text(context.tr('teacherSignIn')),
                               ),
                             ),
                           ],

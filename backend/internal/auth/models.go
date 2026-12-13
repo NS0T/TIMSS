@@ -14,6 +14,14 @@ type LoginInput struct {
 	Password string `json:"password"`
 }
 
+type RegisterStudentInput struct {
+	FullName string `json:"full_name"`
+	Password string `json:"password"`
+	School   string `json:"school"`
+	Section  string `json:"section"`
+	Grade    int16  `json:"grade"`
+}
+
 type LoginResponse struct {
 	AccessToken string `json:"access_token"`
 	TokenType   string `json:"token_type"`

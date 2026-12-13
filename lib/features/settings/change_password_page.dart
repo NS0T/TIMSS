@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -79,16 +79,18 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       final email = (value ?? '').trim();
                       if (email.isEmpty) return 'Email is required';
                       if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                          .hasMatch(email))
+                          .hasMatch(email)) {
                         return 'Enter a valid email address';
+                      }
                       return null;
                     },
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () {
-                      if (_formKey.currentState!.validate())
+                      if (_formKey.currentState!.validate()) {
                         _showBackendNotice();
+                      }
                     },
                     icon: const Icon(Icons.mark_email_read_outlined),
                     label: const Text('Send verification code'),
@@ -133,10 +135,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           ),
                         ),
                     validator: (value) {
-                      if (value == null || value.isEmpty)
+                      if (value == null || value.isEmpty) {
                         return 'New password is required';
-                      if (value.length < 8)
+                      }
+                      if (value.length < 8) {
                         return 'Password must be at least 8 characters';
+                      }
                       return null;
                     },
                   ),
@@ -151,10 +155,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       Icons.lock_outline,
                     ),
                     validator: (value) {
-                      if (value == null || value.isEmpty)
+                      if (value == null || value.isEmpty) {
                         return 'Please confirm your new password';
-                      if (value != _passwordController.text)
+                      }
+                      if (value != _passwordController.text) {
                         return 'Passwords do not match';
+                      }
                       return null;
                     },
                   ),
@@ -163,8 +169,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     height: 50,
                     child: FilledButton(
                       onPressed: () {
-                        if (_formKey.currentState!.validate())
+                        if (_formKey.currentState!.validate()) {
                           _showBackendNotice();
+                        }
                       },
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF27448F),
