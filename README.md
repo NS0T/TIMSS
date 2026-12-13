@@ -44,28 +44,6 @@ The platform is designed around two main grade levels:
 - Geometry & Measurement
 - Data & Probability
 
-## 🛠️ Development Status
-
-<text>🚧 Work in Progress</text>
-
-The project is currently under development.
-
-| Feature | Status |
-|---|---|
-| Student Sign-in & Profile | Complete — local profile caching |
-| Student Home Page | Complete — frontend |
-| Grade & Topic Selection | Complete — frontend |
-| Student Dashboard | Complete — frontend |
-| Exam History | Complete — frontend |
-| Student Settings | Complete — frontend |
-| Exam Instructions | Complete — frontend |
-| Exam Interface | Planned — UI and exam flow |
-| Full Exam | Planned — UI and exam flow |
-| Teacher Interface | Planned |
-| Teacher Question Management | Planned — requires backend permissions |
-| Question Bank & Database | Planned |
-| Backend Integration | Planned |
-| Results & Scoring | Planned — requires backend |
 
 ##  Project Structure
 
