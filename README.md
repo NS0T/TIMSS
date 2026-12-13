@@ -52,17 +52,20 @@ The project is currently under development.
 
 | Feature | Status |
 |---|---|
-| Home Page | In Progress |
-| Grade Selection | In Progress |
-| Grade 8 Topic Selection | In Progress |
-| Exam Instructions | Planned |
-| Exam Interface | Planned |
-| Full Exam | Planned |
-| Question Bank | Planned |
+| Student Sign-in & Profile | Complete — local profile caching |
+| Student Home Page | Complete — frontend |
+| Grade & Topic Selection | Complete — frontend |
+| Student Dashboard | Complete — frontend |
+| Exam History | Complete — frontend |
+| Student Settings | Complete — frontend |
+| Exam Instructions | Complete — frontend |
+| Exam Interface | Planned — UI and exam flow |
+| Full Exam | Planned — UI and exam flow |
+| Teacher Interface | Planned |
+| Teacher Question Management | Planned — requires backend permissions |
+| Question Bank & Database | Planned |
 | Backend Integration | Planned |
-| Results & Scoring | Planned |
-| Student Dashboard | Planned |
-| Exam History | Planned |
+| Results & Scoring | Planned — requires backend |
 
 ##  Project Structure
 
