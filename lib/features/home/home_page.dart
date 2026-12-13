@@ -1,5 +1,7 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
+import 'package:iconify_flutter/icons/lucide.dart';
+import 'package:iconify_flutter/icons/mdi.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/exam_models.dart';
@@ -174,7 +176,7 @@ class _GradeEightTopicCard extends StatelessWidget {
             SizedBox(
               width: 38,
               height: 38,
-              child: Iconify(icon.replaceAll('#9AA4B5', '#000000')),
+              child: Iconify(icon, size: 38, color: Colors.black),
             ),
             const Spacer(),
             Text(
@@ -337,7 +339,7 @@ class _IconCircle extends StatelessWidget {
       color: Color(0xFFE9ECF2),
       shape: BoxShape.circle,
     ),
-    child: Iconify(icon),
+    child: Iconify(icon, size: 26, color: const Color(0xFF9AA4B5)),
   );
 }
 
@@ -368,21 +370,18 @@ final _unavailableSubtitle = GoogleFonts.roboto(
   fontSize: 14,
 );
 
-const _earth =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m4 13 4-1 2-4 4 1 2 4-2 3-1 4-4-1-1-3z"/></svg>';
+const _earth = Lucide.globe;
 const _atom =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><circle cx="12" cy="12" r="1.5" fill="#9AA4B5"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9c-4.54-4.52-9.87-6.54-11.9-4.5c-2.04 2.03-.02 7.36 4.5 11.9c4.54 4.52 9.87 6.54 11.9 4.5"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9c-2.03-2.04-7.36-.02-11.9 4.5c-4.52 4.54-6.54 9.87-4.5 11.9c2.03 2.04 7.36.02 11.9-4.5"/></g></svg>';
 const _biology =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="M5 20c3-9 8-12 15-16M8 16c1-4 0-7-2-9M12 12c3 1 5 0 7-2"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m10 16l1.5 1.5M14 8l-1.5-1.5M15 2c-1.798 1.998-2.518 3.995-2.807 5.993M16.5 10.5l1 1M17 6l-2.891-2.891M2 15c6.667-6 13.333 0 20-6m-2 0l.891.891M3.109 14.109L4 15m2.5-2.5l1 1M7 18l2.891 2.891M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/></svg>';
 const _physics =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="M12 3v18M4 8h16M7 8l5-5 5 5M7 8l5 5 5-5"/></svg>';
-const _chemistry =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="M9 3h6M10 3v6l-5 8a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-5-8V3"/><path d="M7 16h10"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M10.4 21.9a10 10 0 0 0 9.941-15.416M13.5 2.1a10 10 0 0 0-9.841 15.416"/></g></svg>';
+const _chemistry = Lucide.flask_conical;
 const _numbers =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M10 8h2v8M9 16h6"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="4" height="6" x="14" y="14" rx="2"/><rect width="4" height="6" x="6" y="4" rx="2"/><path d="M6 20h4m4-10h4M6 14h2v6m6-16h2v6"/></g></svg>';
 const _algebra =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="M5 7h14M5 17h14M9 4l6 16M15 4 9 20"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 21s-4-3-4-9s4-9 4-9m8 0s4 3 4 9s-4 9-4 9M15 9l-6 6m0-6l6 6"/></svg>';
 const _geometry =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="m4 19 8-14 8 14z"/><path d="M4 19h16"/></svg>';
-const _data =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#9AA4B5" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect width="7" height="7" x="3" y="14" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></g></svg>';
+const _data = Mdi.database;

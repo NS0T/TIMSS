@@ -117,25 +117,25 @@ class _StudentNavigationBar extends StatelessWidget {
           const Spacer(),
           _NavigationButton(
             label: 'Home',
-            icon: _homeIcon,
+            icon: Icons.home,
             selected: selectedIndex == 0,
             onTap: () => onDestinationSelected(0),
           ),
           _NavigationButton(
             label: 'Dashboard',
-            icon: _dashboardIcon,
+            icon: Icons.dashboard,
             selected: selectedIndex == 1,
             onTap: () => onDestinationSelected(1),
           ),
           _NavigationButton(
             label: 'History',
-            icon: _historyIcon,
+            icon: Icons.history,
             selected: selectedIndex == 2,
             onTap: () => onDestinationSelected(2),
           ),
           _NavigationButton(
             label: 'Settings',
-            icon: _settingsIcon,
+            icon: Icons.settings_sharp,
             selected: selectedIndex == 3,
             onTap: () => onDestinationSelected(3),
           ),
@@ -165,7 +165,7 @@ class _NavigationButton extends StatelessWidget {
   });
 
   final String label;
-  final String icon;
+  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -180,7 +180,7 @@ class _NavigationButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: SizedBox(width: 23, height: 23, child: Iconify(icon)),
+          child: Icon(icon, size: 23, color: Colors.white),
         ),
       ),
     ),
@@ -189,11 +189,3 @@ class _NavigationButton extends StatelessWidget {
 
 const _personIcon =
     '<svg viewBox="0 0 24 24" fill="none" stroke="#293153" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 21c.7-4 3-6 7-6s6.3 2 7 6"/></svg>';
-const _homeIcon =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></svg>';
-const _dashboardIcon =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="12" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="19" width="7" height="2" rx="1"/></svg>';
-const _historyIcon =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 7v5l3 2"/></svg>';
-const _settingsIcon =
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.1 2.1-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-3v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.1-2.1.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0 1.5-1H5.3v-3h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 2.1-2.1.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h3v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 2.1 2.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v3h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>';
