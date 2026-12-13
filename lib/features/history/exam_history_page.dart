@@ -7,15 +7,45 @@ import '../auth/student_repository.dart';
 
 /// A history entry is rendered once per attempt. Retaking an exam never
 /// overwrites an earlier card in this view.
-class ExamHistoryPage extends StatelessWidget {
+class ExamHistoryPage extends StatefulWidget {
   const ExamHistoryPage({
     super.key,
     this.data,
     this.repository = const StudentRepository(),
+    this.revision = 0,
   });
 
   final ExamHistoryData? data;
   final StudentRepository repository;
+
+  /// Incremented by the shell after a finished exam so the page re-fetches.
+  final int revision;
+
+  @override
+  State<ExamHistoryPage> createState() => _ExamHistoryPageState();
+}
+
+class _ExamHistoryPageState extends State<ExamHistoryPage> {
+  late Future<ExamHistoryData> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void didUpdateWidget(ExamHistoryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision ||
+        oldWidget.data != widget.data) {
+      _future = _load();
+    }
+  }
+
+  Future<ExamHistoryData> _load() => widget.data == null
+      ? widget.repository.history()
+      : Future.value(widget.data!);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +55,7 @@ class ExamHistoryPage extends StatelessWidget {
     return Scaffold(
       appBar: const TimssHeader(),
       body: FutureBuilder<ExamHistoryData>(
-        future: data == null ? repository.history() : Future.value(data),
+        future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());

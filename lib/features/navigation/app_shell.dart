@@ -33,13 +33,19 @@ class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
   bool _notificationsEnabled = false;
   bool _showCountdown = false;
+  int _resultsRevision = 0;
+
+  /// Bumped after a successful exam submission so the dashboard and history
+  /// pages re-fetch their data instead of showing the scores cached since the
+  /// app was opened.
+  void _refreshResults() => setState(() => _resultsRevision++);
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const HomePage(),
-      const StudentDashboardPage(),
-      const ExamHistoryPage(),
+      HomePage(onExamSubmitted: _refreshResults),
+      StudentDashboardPage(revision: _resultsRevision),
+      ExamHistoryPage(revision: _resultsRevision),
       SettingsPage(
         studentProfile: widget.studentProfile,
         onProfileUpdated: widget.onProfileUpdated,
@@ -159,16 +165,17 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) => CircleAvatar(
     radius: 16,
     backgroundColor: const Color(0xFFD9D9D9),
-    backgroundImage: photoUrl == null ? null : NetworkImage(_absolutePhotoUrl(photoUrl!)),
+    backgroundImage: photoUrl == null
+        ? null
+        : NetworkImage(_absolutePhotoUrl(photoUrl!)),
     child: photoUrl == null
         ? const SizedBox(width: 19, height: 19, child: Iconify(_personIcon))
         : null,
   );
 }
 
-String _absolutePhotoUrl(String photoUrl) => photoUrl.startsWith('http')
-    ? photoUrl
-    : '${ApiConfig.baseUrl}$photoUrl';
+String _absolutePhotoUrl(String photoUrl) =>
+    photoUrl.startsWith('http') ? photoUrl : '${ApiConfig.baseUrl}$photoUrl';
 
 class _NavigationButton extends StatelessWidget {
   const _NavigationButton({
@@ -187,7 +194,9 @@ class _NavigationButton extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: label,
     child: Material(
-      color: selected ? Colors.white.withValues(alpha: 0.16) : Colors.transparent,
+      color: selected
+          ? Colors.white.withValues(alpha: 0.16)
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,

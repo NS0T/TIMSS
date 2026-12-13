@@ -250,4 +250,30 @@ const _strings = <String, List<String>>{
     'Get notifications',
     '\u062a\u0644\u0642\u064a \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a',
   ],
+  'createStudentSubtitle': [
+    'Create your student account to continue',
+    'أنشئ حساب الطالب للمتابعة',
+  ],
+  'fullNameHint': ['Enter your full name in Arabic', 'أدخل اسمك الرباعي'],
+  'fullNameHelper': [
+    'Use Arabic letters only. Enter four name parts.',
+    'استخدم الحروف العربية فقط وأدخل أربعة أسماء.',
+  ],
+  'studentNameRequired': ['Student name is required', 'اسم الطالب مطلوب'],
+  'nameArabicOnly': [
+    'Write the name in Arabic only',
+    'اكتب الاسم بالحروف العربية فقط',
+  ],
+  'enterFourNameParts': [
+    'Enter exactly four name parts',
+    'أدخل أربعة أسماء بالضبط',
+  ],
+  'passwordMinLength': ['Use at least 8 characters', 'استخدم 8 أحرف على الأقل'],
+  'showPassword': ['Show password', 'إظهار كلمة المرور'],
+  'hidePassword': ['Hide password', 'إخفاء كلمة المرور'],
+  'creatingAccount': ['Creating account…', 'جارٍ إنشاء الحساب…'],
+  'profileSavedOnDevice': [
+    'Your profile will be saved on this device.',
+    'سيتم حفظ ملفك الشخصي على هذا الجهاز.',
+  ],
 };

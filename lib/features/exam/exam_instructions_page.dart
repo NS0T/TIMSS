@@ -5,49 +5,107 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exam_models.dart';
 import 'exam_page.dart';
 
-class ExamInstructionsPage extends StatelessWidget {
-  const ExamInstructionsPage({super.key, required this.exam, this.repository});
+class ExamInstructionsPage extends StatefulWidget {
+  const ExamInstructionsPage({
+    super.key,
+    required this.exam,
+    this.repository,
+    this.onExamSubmitted,
+  });
   final ExamDefinition exam;
   final ExamRepository? repository;
+  final VoidCallback? onExamSubmitted;
+
+  @override
+  State<ExamInstructionsPage> createState() => _ExamInstructionsPageState();
+}
+
+class _ExamInstructionsPageState extends State<ExamInstructionsPage> {
+  late Future<ExamData> _future;
+
+  ExamRepository get _repository =>
+      widget.repository ?? const ApiExamRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _repository.getExam(widget.exam.id);
+  }
+
+  void _retry() {
+    setState(() => _future = _repository.getExam(widget.exam.id));
+  }
+
+  void _start(ExamData data) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExamPage(
+          examId: widget.exam.id,
+          repository: _repository,
+          initialExam: data,
+          onExamSubmitted: widget.onExamSubmitted,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => _ExamScaffold(
     title: 'Exam Instructions',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _ExamIdentity(exam: exam),
-        const SizedBox(height: 24),
-        const _InfoPanel(
-          title: 'Content not available yet',
-          message: 'Questions and scoring rules have not been published for this exam. This screen is a preview of the future exam flow.',
-        ),
-        const SizedBox(height: 20),
-        const _InstructionLine('Read each question carefully.'),
-        const _InstructionLine(
-          'Use question navigation to review your progress.',
-        ),
-        const _InstructionLine('Submit only when you are ready.'),
-        const SizedBox(height: 30),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ExamPage(
-                  examId: exam.id,
-                  repository: repository ?? const ApiExamRepository(),
+    child: FutureBuilder<ExamData>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 48),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final data = snapshot.data;
+        final hasQuestions = data != null && data.questions.isNotEmpty;
+        if (!hasQuestions) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _InfoPanel(
+                title: 'Content not available yet',
+                message: 'Questions and scoring rules have not been published for this exam. This screen is a preview of the future exam flow.',
+              ),
+              const SizedBox(height: 12),
+              TextButton(onPressed: _retry, child: const Text('Try again')),
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ExamIdentity(exam: widget.exam),
+            const SizedBox(height: 24),
+            const _InstructionLine('Read each question carefully.'),
+            const _InstructionLine(
+              'Use question navigation to review your progress.',
+            ),
+            const _InstructionLine(
+              'You have 5 minutes per attempt. Unfinished exams score 0.',
+            ),
+            const _InstructionLine('Submit only when you are ready.'),
+            const SizedBox(height: 30),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => _start(data),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF27448F),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
+                child: const Text('Start exam'),
               ),
             ),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF27448F),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            child: const Text('Open exam interface preview'),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     ),
   );
 }
@@ -183,6 +241,7 @@ class _ExamScaffold extends StatelessWidget {
     appBar: AppBar(
       backgroundColor: const Color(0xFF27448F),
       foregroundColor: Colors.white,
+      centerTitle: true,
       title: Text(
         title,
         style: GoogleFonts.roboto(fontWeight: FontWeight.w700),

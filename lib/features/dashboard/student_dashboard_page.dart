@@ -7,15 +7,45 @@ import '../auth/student_repository.dart';
 
 /// Renders only backend-supplied dashboard values. With no [data], all
 /// student fields and scores deliberately remain unavailable.
-class StudentDashboardPage extends StatelessWidget {
+class StudentDashboardPage extends StatefulWidget {
   const StudentDashboardPage({
     super.key,
     this.data,
     this.repository = const StudentRepository(),
+    this.revision = 0,
   });
 
   final StudentDashboardData? data;
   final StudentRepository repository;
+
+  /// Incremented by the shell after a finished exam so the page re-fetches.
+  final int revision;
+
+  @override
+  State<StudentDashboardPage> createState() => _StudentDashboardPageState();
+}
+
+class _StudentDashboardPageState extends State<StudentDashboardPage> {
+  late Future<StudentDashboardData> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  @override
+  void didUpdateWidget(StudentDashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision ||
+        oldWidget.data != widget.data) {
+      _future = _load();
+    }
+  }
+
+  Future<StudentDashboardData> _load() => widget.data == null
+      ? widget.repository.dashboard()
+      : Future.value(widget.data!);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +55,7 @@ class StudentDashboardPage extends StatelessWidget {
     return Scaffold(
       appBar: const TimssHeader(),
       body: FutureBuilder<StudentDashboardData>(
-        future: data == null ? repository.dashboard() : Future.value(data),
+        future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());

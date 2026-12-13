@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/exam_question_models.dart';
 
 const examNavy = Color(0xFF112A78);
-const examBlue = Color(0xFF173A9B);
-const examBorder = Color(0xFFD9DEE9);
 
 class QuestionRenderer extends StatefulWidget {
   const QuestionRenderer({
@@ -61,7 +59,9 @@ class _QuestionRendererState extends State<QuestionRenderer> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
               widget.question.description!,
-              style: const TextStyle(color: Colors.grey),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         if (widget.question.imageUrl != null)
@@ -95,6 +95,7 @@ class _QuestionRendererState extends State<QuestionRenderer> {
   }
 
   Widget _choiceList({required bool multi, bool showImages = false}) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: widget.question.options.map((option) {
         final selected = multi
@@ -120,9 +121,11 @@ class _QuestionRendererState extends State<QuestionRenderer> {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: selected ? const Color(0xFFE7EEFF) : Colors.white,
+                color: selected
+                    ? colors.primaryContainer
+                    : colors.surfaceContainerHighest,
                 border: Border.all(
-                  color: selected ? examBlue : examBorder,
+                  color: selected ? colors.primary : colors.outlineVariant,
                   width: selected ? 1.5 : 1,
                 ),
                 borderRadius: BorderRadius.circular(10),
@@ -137,7 +140,9 @@ class _QuestionRendererState extends State<QuestionRenderer> {
                         : (selected
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked),
-                    color: examBlue,
+                    color: selected
+                        ? colors.onPrimaryContainer
+                        : colors.onSurfaceVariant,
                   ),
                   const SizedBox(width: 10),
                   if (showImages && option.imageUrl != null)
@@ -153,7 +158,12 @@ class _QuestionRendererState extends State<QuestionRenderer> {
                   Expanded(
                     child: Text(
                       option.text,
-                      style: const TextStyle(fontSize: 15),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: selected
+                            ? colors.onPrimaryContainer
+                            : colors.onSurface,
+                      ),
                     ),
                   ),
                 ],
@@ -239,7 +249,10 @@ class _QuestionRendererState extends State<QuestionRenderer> {
         Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
-            leading: const Icon(Icons.drag_handle, color: examBlue),
+            leading: Icon(
+              Icons.drag_handle,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             title: Text(orderValues[index]),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -269,16 +282,19 @@ class _QuestionRendererState extends State<QuestionRenderer> {
     });
   }
 
-  InputDecoration _decoration(String hint) => InputDecoration(
-    hintText: hint,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-    enabledBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: examBorder),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderSide: const BorderSide(color: examBlue, width: 1.5),
-      borderRadius: BorderRadius.circular(10),
-    ),
-  );
+  InputDecoration _decoration(String hint) {
+    final colors = Theme.of(context).colorScheme;
+    return InputDecoration(
+      hintText: hint,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: colors.primary, width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
+    );
+  }
 }

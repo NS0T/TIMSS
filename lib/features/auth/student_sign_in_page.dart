@@ -115,10 +115,13 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Create your student account to continue',
+                  Text(
+                    context.tr('createStudentSubtitle'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Color(0xFF68738A)),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF68738A),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Card(
@@ -144,10 +147,11 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                               enableSuggestions: false,
                               decoration:
                                   _decoration(
-                                    'Enter your full name in Arabic',
+                                    context.tr('fullNameHint'),
                                     Icons.person_outline,
                                   ).copyWith(
-                                    helperText: 'Use Arabic letters only. Enter four name parts.',
+                                    helperText: context.tr('fullNameHelper'),
+                                    helperMaxLines: 2,
                                     helperStyle: const TextStyle(
                                       color: Color(0xFF68738A),
                                     ),
@@ -155,19 +159,19 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                               validator: (value) {
                                 final name = (value ?? '').trim();
                                 if (name.isEmpty) {
-                                  return 'Student name is required';
+                                  return context.tr('studentNameRequired');
                                 }
                                 if (!RegExp(
                                   r'^[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]+$',
                                 ).hasMatch(name)) {
-                                  return 'Write the name in Arabic only';
+                                  return context.tr('nameArabicOnly');
                                 }
                                 final parts = name
                                     .split(RegExp(r'\s+'))
                                     .where((part) => part.isNotEmpty)
                                     .toList();
                                 if (parts.length != 4) {
-                                  return 'Enter exactly four name parts';
+                                  return context.tr('enterFourNameParts');
                                 }
                                 return null;
                               },
@@ -180,13 +184,13 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                               textInputAction: TextInputAction.next,
                               decoration:
                                   _decoration(
-                                    'Enter your password',
+                                    context.tr('enterPassword'),
                                     Icons.lock_outline,
                                   ).copyWith(
                                     suffixIcon: IconButton(
                                       tooltip: _hidePassword
-                                          ? 'Show password'
-                                          : 'Hide password',
+                                          ? context.tr('showPassword')
+                                          : context.tr('hidePassword'),
                                       onPressed: () => setState(
                                         () => _hidePassword = !_hidePassword,
                                       ),
@@ -199,10 +203,10 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                   ),
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
-                                  return 'Password is required';
+                                  return context.tr('passwordRequired');
                                 }
                                 if (value.length < 8) {
-                                  return 'Use at least 8 characters';
+                                  return context.tr('passwordMinLength');
                                 }
                                 return null;
                               },
@@ -294,7 +298,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                 ),
                                 child: Text(
                                   _submitting
-                                      ? 'Creating account…'
+                                      ? context.tr('creatingAccount')
                                       : context.tr('createStudentAccount'),
                                   style: TextStyle(
                                     fontSize: 16,
@@ -341,10 +345,13 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Your profile will be saved on this device.',
+                  Text(
+                    context.tr('profileSavedOnDevice'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF7B8498), fontSize: 12),
+                    style: const TextStyle(
+                      color: Color(0xFF7B8498),
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
