@@ -3,10 +3,12 @@ import 'package:iconify_flutter/iconify_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/exam_models.dart';
+import 'exam_page.dart';
 
 class ExamInstructionsPage extends StatelessWidget {
-  const ExamInstructionsPage({super.key, required this.exam});
+  const ExamInstructionsPage({super.key, required this.exam, this.repository});
   final ExamDefinition exam;
+  final ExamRepository? repository;
 
   @override
   Widget build(BuildContext context) => _ExamScaffold(
@@ -32,7 +34,10 @@ class ExamInstructionsPage extends StatelessWidget {
           child: FilledButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => ExamInterfacePage(exam: exam),
+                builder: (_) => ExamPage(
+                  examId: exam.id,
+                  repository: repository ?? const ApiExamRepository(),
+                ),
               ),
             ),
             style: FilledButton.styleFrom(

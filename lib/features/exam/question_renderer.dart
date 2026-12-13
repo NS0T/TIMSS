@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/exam_question_models.dart';
+
+const examNavy = Color(0xFF112A78);
+const examBlue = Color(0xFF173A9B);
+const examBorder = Color(0xFFD9DEE9);
+
+class QuestionRenderer extends StatefulWidget {
+  const QuestionRenderer({
+    super.key,
+    required this.question,
+    required this.onChanged,
+  });
+
+  final Question question;
+  final ValueChanged<Answer> onChanged;
+
+  @override
+  State<QuestionRenderer> createState() => _QuestionRendererState();
+}
+
+class _QuestionRendererState extends State<QuestionRenderer> {
+  String? singleValue;
+  final Set<String> multipleValues = {};
+  final Map<String, String> matchingValues = {};
+  final Map<String, TextEditingController> blankControllers = {};
+  final textController = TextEditingController();
+  final numericController = TextEditingController();
+  late List<String> orderValues;
+
+  @override
+  void initState() {
+    super.initState();
+    orderValues = [...widget.question.orderItems];
+    for (final blank in widget.question.blanks) {
+      blankControllers[blank] = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    textController.dispose();
+    numericController.dispose();
+    for (final controller in blankControllers.values) controller.dispose();
+    super.dispose();
+  }
+
+  void emit(dynamic value) =>
+      widget.onChanged(Answer(questionId: widget.question.id, value: value));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.question.description?.isNotEmpty == true)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              widget.question.description!,
+              style: const TextStyle(color: Colors.grey),
+            ),
+          ),
+        if (widget.question.imageUrl != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                widget.question.imageUrl!,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        switch (widget.question.type) {
+          QuestionType.singleChoice => _choiceList(multi: false),
+          QuestionType.multipleChoice => _choiceList(multi: true),
+          QuestionType.trueFalse => _trueFalse(),
+          QuestionType.shortText => _textAnswer(maxLines: 2),
+          QuestionType.longText => _textAnswer(maxLines: 7),
+          QuestionType.numeric => _numericAnswer(),
+          QuestionType.fillBlank => _fillBlank(),
+          QuestionType.matching => _matching(),
+          QuestionType.ordering => _ordering(),
+          QuestionType.imageChoice => _choiceList(
+            multi: false,
+            showImages: true,
+          ),
+        },
+      ],
+    );
+  }
+
+  Widget _choiceList({required bool multi, bool showImages = false}) {
+    return Column(
+      children: widget.question.options.map((option) {
+        final selected = multi
+            ? multipleValues.contains(option.id)
+            : singleValue == option.id;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              setState(() {
+                if (multi) {
+                  selected
+                      ? multipleValues.remove(option.id)
+                      : multipleValues.add(option.id);
+                  emit(multipleValues.toList());
+                } else {
+                  singleValue = option.id;
+                  emit(option.id);
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: selected ? const Color(0xFFE7EEFF) : Colors.white,
+                border: Border.all(
+                  color: selected ? examBlue : examBorder,
+                  width: selected ? 1.5 : 1,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    multi
+                        ? (selected
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank)
+                        : (selected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked),
+                    color: examBlue,
+                  ),
+                  const SizedBox(width: 10),
+                  if (showImages && option.imageUrl != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 10),
+                      child: Image.network(
+                        option.imageUrl!,
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      option.text,
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _trueFalse() => _choiceList(multi: false);
+
+  Widget _textAnswer({required int maxLines}) => TextField(
+    controller: textController,
+    maxLines: maxLines,
+    textDirection: TextDirection.ltr,
+    onChanged: emit,
+    decoration: _decoration('Type your answer here...'),
+  );
+
+  Widget _numericAnswer() => TextField(
+    controller: numericController,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    onChanged: emit,
+    decoration: _decoration('Enter a number'),
+  );
+
+  Widget _fillBlank() => Column(
+    children: widget.question.blanks.map((blank) {
+      final controller = blankControllers[blank]!;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextField(
+          controller: controller,
+          onChanged: (_) => emit({
+            for (final item in blankControllers.entries)
+              item.key: item.value.text,
+          }),
+          decoration: _decoration('Blank answer'),
+        ),
+      );
+    }).toList(),
+  );
+
+  Widget _matching() => Column(
+    children: widget.question.matchingPairs.map((pair) {
+      final choices = widget.question.matchingPairs
+          .map((item) => item.right)
+          .toList();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            Expanded(child: Text(pair.left)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                value: matchingValues[pair.left],
+                items: choices
+                    .map(
+                      (choice) =>
+                          DropdownMenuItem(value: choice, child: Text(choice)),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => matchingValues[pair.left] = value);
+                  emit(matchingValues);
+                },
+                decoration: _decoration('Select a match'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }).toList(),
+  );
+
+  Widget _ordering() => Column(
+    children: [
+      for (var index = 0; index < orderValues.length; index++)
+        Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: const Icon(Icons.drag_handle, color: examBlue),
+            title: Text(orderValues[index]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_up),
+                  onPressed: index == 0 ? null : () => _move(index, index - 1),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: index == orderValues.length - 1
+                      ? null
+                      : () => _move(index, index + 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
+  void _move(int from, int to) {
+    setState(() {
+      final item = orderValues.removeAt(from);
+      orderValues.insert(to, item);
+      emit(orderValues);
+    });
+  }
+
+  InputDecoration _decoration(String hint) => InputDecoration(
+    hintText: hint,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+    enabledBorder: OutlineInputBorder(
+      borderSide: const BorderSide(color: examBorder),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderSide: const BorderSide(color: examBlue, width: 1.5),
+      borderRadius: BorderRadius.circular(10),
+    ),
+  );
+}
