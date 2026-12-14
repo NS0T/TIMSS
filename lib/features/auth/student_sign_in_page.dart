@@ -10,11 +10,13 @@ class StudentSignInPage extends StatefulWidget {
     super.key,
     required this.onRegister,
     required this.onLogin,
+    required this.onGuest,
   });
 
   final Future<void> Function(StudentProfile profile, String password)
   onRegister;
   final Future<void> Function(String fullName, String password) onLogin;
+  final Future<void> Function(String guestName) onGuest;
 
   @override
   State<StudentSignInPage> createState() => _StudentSignInPageState();
@@ -72,8 +74,9 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -96,12 +99,12 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'TIMSS',
                     style: TextStyle(
                       fontSize: 34,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF233B7A),
+                      color: scheme.primary,
                       letterSpacing: 1.2,
                     ),
                   ),
@@ -111,25 +114,25 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF17213C),
+                      color: scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     context.tr('createStudentSubtitle'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Color(0xFF68738A),
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 24),
                   Card(
                     elevation: 0,
-                    color: Colors.white,
+                    color: scheme.surface,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(22),
-                      side: const BorderSide(color: Color(0xFFE7EAF1)),
+                      side: BorderSide(color: scheme.outlineVariant),
                     ),
                     child: Padding(
                       padding: EdgeInsets.all(width < 380 ? 17 : 22),
@@ -152,8 +155,8 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                   ).copyWith(
                                     helperText: context.tr('fullNameHelper'),
                                     helperMaxLines: 2,
-                                    helperStyle: const TextStyle(
-                                      color: Color(0xFF68738A),
+                                    helperStyle: TextStyle(
+                                      color: scheme.onSurfaceVariant,
                                     ),
                                   ),
                               validator: (value) {
@@ -292,6 +295,7 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                                 onPressed: _submitting ? null : _submit,
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFF27448F),
+                                  foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(13),
                                   ),
@@ -348,9 +352,28 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
                   Text(
                     context.tr('profileSavedOnDevice'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF7B8498),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
                       fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: _submitting ? null : _showGuestNameDialog,
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                    icon: const Icon(Icons.person_outline, size: 19),
+                    label: Text(
+                      context.tr('signInAsGuest'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -362,36 +385,73 @@ class _StudentSignInPageState extends State<StudentSignInPage> {
     );
   }
 
+  Future<void> _showGuestNameDialog() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('guestNameTitle')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+            hintText: context.tr('guestNameHint'),
+            prefixIcon: const Icon(Icons.person_outline),
+          ),
+          onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: Text(context.tr('continue')),
+          ),
+        ],
+      ),
+    );
+    if (name != null && name.isNotEmpty && mounted) {
+      await widget.onGuest(name);
+    }
+  }
+
   Widget _label(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 7),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF252E45),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     ),
   );
 
-  InputDecoration _decoration(String hint, IconData icon) => InputDecoration(
-    hintText: hint,
-    prefixIcon: Icon(icon, size: 20),
-    filled: true,
-    fillColor: const Color(0xFFFAFBFE),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFFDDE2EC)),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: Color(0xFF27448F), width: 1.5),
-    ),
-    errorMaxLines: 2,
-  );
+  InputDecoration _decoration(String hint, IconData icon) {
+    final scheme = Theme.of(context).colorScheme;
+    return InputDecoration(
+      hintText: hint,
+      prefixIcon: Icon(icon, size: 20),
+      filled: true,
+      fillColor: scheme.surfaceContainerHighest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.primary, width: 1.5),
+      ),
+      errorMaxLines: 2,
+    );
+  }
 }

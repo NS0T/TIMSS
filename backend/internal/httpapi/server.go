@@ -54,6 +54,7 @@ func New(
 	registerTeacherRoutes(mux, pool, cfg)
 	registerStudentRoutes(mux, pool, cfg)
 	registerStudentExamRoutes(mux, pool, cfg)
+	registerGuestExamRoutes(mux, pool)
 	return mux
 }
 

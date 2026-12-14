@@ -67,6 +67,3 @@ The application UI is designed in Figma with a clean, modern, and student-friend
 
 This is an independent educational project developed for TIMSS exam simulation and practice purposes. It is not an official TIMSS product and is not affiliated with or endorsed by the IEA.
 
----
-
-**Project Status:** Under Development

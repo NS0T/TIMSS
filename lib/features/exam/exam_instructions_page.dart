@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_locale.dart';
 import '../../domain/exam_models.dart';
+import '../guest/guest_results_store.dart';
+import '../progress/student_progress_loader.dart';
 import 'exam_page.dart';
+import 'exam_progress_store.dart';
 
 class ExamInstructionsPage extends StatefulWidget {
   const ExamInstructionsPage({
@@ -11,42 +17,79 @@ class ExamInstructionsPage extends StatefulWidget {
     required this.exam,
     this.repository,
     this.onExamSubmitted,
+    this.isGuest = false,
+    this.showCountdown = true,
+    this.progressLoader,
+    this.onGoHome,
+    this.onGoToDashboard,
   });
   final ExamDefinition exam;
   final ExamRepository? repository;
   final VoidCallback? onExamSubmitted;
+  final bool isGuest;
+  final bool showCountdown;
+  final StudentProgressLoader? progressLoader;
+  final VoidCallback? onGoHome;
+  final VoidCallback? onGoToDashboard;
 
   @override
   State<ExamInstructionsPage> createState() => _ExamInstructionsPageState();
 }
 
 class _ExamInstructionsPageState extends State<ExamInstructionsPage> {
+  final ExamProgressStore _progressStore = const ExamProgressStore();
   late Future<ExamData> _future;
+  bool _hasSavedProgress = false;
 
   ExamRepository get _repository =>
-      widget.repository ?? const ApiExamRepository();
+      widget.repository ??
+      (widget.isGuest
+          ? const GuestExamRepository()
+          : const ApiExamRepository());
 
   @override
   void initState() {
     super.initState();
     _future = _repository.getExam(widget.exam.id);
+    unawaited(_refreshSavedProgress());
+  }
+
+  Future<void> _refreshSavedProgress() async {
+    final saved = await _progressStore.load(widget.exam.id);
+    if (!mounted) return;
+    setState(() => _hasSavedProgress = saved != null);
   }
 
   void _retry() {
     setState(() => _future = _repository.getExam(widget.exam.id));
   }
 
-  void _start(ExamData data) {
-    Navigator.of(context).push(
+  Future<void> _start(ExamData? data) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ExamPage(
           examId: widget.exam.id,
           repository: _repository,
           initialExam: data,
           onExamSubmitted: widget.onExamSubmitted,
+          showCountdown: widget.showCountdown,
+          onResultRecorded: widget.isGuest
+              ? (result) =>
+                    const GuestResultsStore().addExam(widget.exam, result)
+              : null,
+          isGuest: widget.isGuest,
+          progressLoader: widget.progressLoader,
+          onGoHome: widget.onGoHome,
+          onGoToDashboard: widget.onGoToDashboard,
         ),
       ),
     );
+    if (!mounted) return;
+    await _refreshSavedProgress();
+    if (!mounted || _hasSavedProgress) return;
+    // The attempt was submitted, so the next start should get a fresh random
+    // question set instead of reusing the one fetched when the page opened.
+    setState(() => _future = _repository.getExam(widget.exam.id));
   }
 
   @override
@@ -72,11 +115,29 @@ class _ExamInstructionsPageState extends State<ExamInstructionsPage> {
                 title: 'Content not available yet',
                 message: 'Questions and scoring rules have not been published for this exam. This screen is a preview of the future exam flow.',
               ),
+              if (_hasSavedProgress) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => _start(null),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF27448F),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: const Text('Resume exam'),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               TextButton(onPressed: _retry, child: const Text('Try again')),
             ],
           );
         }
+
+        final seconds = data.durationSeconds;
+        final minutes = ((seconds == null || seconds <= 0 ? 600 : seconds) / 60)
+            .ceil();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,8 +148,12 @@ class _ExamInstructionsPageState extends State<ExamInstructionsPage> {
             const _InstructionLine(
               'Use question navigation to review your progress.',
             ),
-            const _InstructionLine(
-              'You have 5 minutes per attempt. Unfinished exams score 0.',
+            _InstructionLine(
+              localized(
+                context,
+                'You have $minutes minutes per attempt. Unfinished exams score 0.',
+                'لديك $minutes دقائق لكل محاولة. الامتحان غير المكتمل يُحتسب صفرًا.',
+              ),
             ),
             const _InstructionLine('Submit only when you are ready.'),
             const SizedBox(height: 30),
@@ -100,7 +165,7 @@ class _ExamInstructionsPageState extends State<ExamInstructionsPage> {
                   backgroundColor: const Color(0xFF27448F),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                child: const Text('Start exam'),
+                child: Text(_hasSavedProgress ? 'Resume exam' : 'Start exam'),
               ),
             ),
           ],

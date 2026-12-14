@@ -25,6 +25,77 @@ class StudentRecord {
   );
 }
 
+/// One submitted attempt in a student's detail view.
+class StudentAttemptRecord {
+  const StudentAttemptRecord({
+    required this.attemptId,
+    required this.examTitle,
+    required this.gradeLabel,
+    required this.completedAt,
+    required this.score,
+    required this.maximumScore,
+  });
+
+  final String attemptId;
+  final String examTitle;
+  final String gradeLabel;
+  final DateTime completedAt;
+  final num score;
+  final num maximumScore;
+
+  double get percentage => maximumScore == 0 ? 0 : score / maximumScore * 100;
+
+  factory StudentAttemptRecord.fromJson(Map<String, dynamic> json) =>
+      StudentAttemptRecord(
+        attemptId: '${json['attempt_id']}',
+        examTitle: json['exam_title'] as String,
+        gradeLabel: json['grade_label'] as String? ?? '',
+        completedAt: DateTime.parse(json['completed_at'] as String),
+        score: json['score'] as num,
+        maximumScore: json['maximum_score'] as num,
+      );
+}
+
+/// Full detail of one student: profile plus every submitted attempt.
+class StudentDetail {
+  const StudentDetail({
+    required this.id,
+    required this.name,
+    required this.grade,
+    required this.section,
+    required this.school,
+    required this.totalExamsTaken,
+    required this.attempts,
+    this.score,
+    this.photoUrl,
+  });
+
+  final String id;
+  final String name;
+  final int grade;
+  final String section;
+  final String school;
+  final double? score;
+  final String? photoUrl;
+  final int totalExamsTaken;
+  final List<StudentAttemptRecord> attempts;
+
+  factory StudentDetail.fromJson(Map<String, dynamic> json) => StudentDetail(
+    id: '${json['id']}',
+    name: json['name'] as String,
+    grade: (json['grade'] as num).toInt(),
+    section: json['section'] as String? ?? '',
+    school: json['school'] as String? ?? '',
+    score: (json['score'] as num?)?.toDouble(),
+    photoUrl: json['photo_url'] as String?,
+    totalExamsTaken: (json['total_exams_taken'] as num?)?.toInt() ?? 0,
+    attempts: [
+      for (final a in json['attempts'] as List? ?? const [])
+        StudentAttemptRecord.fromJson(a as Map<String, dynamic>),
+    ],
+  );
+}
+
 class SubjectAverage {
   const SubjectAverage(this.name, this.average);
 

@@ -1,7 +1,10 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_locale.dart';
 import '../../domain/exam_history_models.dart';
+import '../exam/exam_review_page.dart';
+import '../guest/guest_results_store.dart';
 import '../shared/timss_header.dart';
 import '../auth/student_repository.dart';
 
@@ -13,6 +16,7 @@ class ExamHistoryPage extends StatefulWidget {
     this.data,
     this.repository = const StudentRepository(),
     this.revision = 0,
+    this.isGuest = false,
   });
 
   final ExamHistoryData? data;
@@ -20,6 +24,9 @@ class ExamHistoryPage extends StatefulWidget {
 
   /// Incremented by the shell after a finished exam so the page re-fetches.
   final int revision;
+
+  /// Guest attempts are stored on the device only.
+  final bool isGuest;
 
   @override
   State<ExamHistoryPage> createState() => _ExamHistoryPageState();
@@ -43,9 +50,47 @@ class _ExamHistoryPageState extends State<ExamHistoryPage> {
     }
   }
 
-  Future<ExamHistoryData> _load() => widget.data == null
-      ? widget.repository.history()
-      : Future.value(widget.data!);
+  Future<ExamHistoryData> _load() {
+    if (widget.data != null) return Future.value(widget.data!);
+    if (widget.isGuest) return const GuestResultsStore().history();
+    return widget.repository.history();
+  }
+
+  Future<void> _openReview(ExamHistoryEntry attempt) async {
+    try {
+      final review = widget.isGuest
+          ? await const GuestResultsStore().review(attempt.attemptId)
+          : await widget.repository.review(attempt.attemptId);
+      if (!mounted) return;
+      if (review == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              localized(
+                context,
+                'No review is available for this attempt.',
+                'لا توجد مراجعة متاحة لهذه المحاولة.',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ExamReviewPage(review: review, title: attempt.examTitle),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +148,7 @@ class _ExamHistoryPageState extends State<ExamHistoryPage> {
                 if (attempts.isEmpty)
                   const _EmptyHistoryPanel()
                 else
-                  _AttemptList(attempts: attempts),
+                  _AttemptList(attempts: attempts, onTap: _openReview),
               ],
             ),
           );
@@ -175,8 +220,10 @@ class _EmptyHistoryPanel extends StatelessWidget {
 }
 
 class _AttemptList extends StatelessWidget {
-  const _AttemptList({required this.attempts});
+  const _AttemptList({required this.attempts, required this.onTap});
+
   final List<ExamHistoryEntry> attempts;
+  final ValueChanged<ExamHistoryEntry> onTap;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -187,7 +234,7 @@ class _AttemptList extends StatelessWidget {
       ...attempts.map(
         (attempt) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _AttemptCard(attempt: attempt),
+          child: _AttemptCard(attempt: attempt, onTap: () => onTap(attempt)),
         ),
       ),
     ],
@@ -195,39 +242,49 @@ class _AttemptList extends StatelessWidget {
 }
 
 class _AttemptCard extends StatelessWidget {
-  const _AttemptCard({required this.attempt});
+  const _AttemptCard({required this.attempt, required this.onTap});
+
   final ExamHistoryEntry attempt;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFD2D7E0)),
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: Color(0xFFD2D7E0)),
       borderRadius: BorderRadius.circular(16),
     ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(attempt.examTitle, style: _historyTitleStyle),
-              const SizedBox(height: 4),
-              Text(
-                '${attempt.gradeLabel} • ${_dateLabel(attempt.completedAt)}',
-                style: _detailStyle,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(attempt.examTitle, style: _historyTitleStyle),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${attempt.gradeLabel} • ${_dateLabel(attempt.completedAt)}',
+                    style: _detailStyle,
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${_formatScore(attempt.score)} / ${_formatScore(attempt.maximumScore)}',
+              textDirection: TextDirection.ltr,
+              style: _scoreStyle,
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: Color(0xFF687388), size: 20),
+          ],
         ),
-        Text(
-          '${_formatScore(attempt.score)} / ${_formatScore(attempt.maximumScore)}',
-          textDirection: TextDirection.ltr,
-          style: _scoreStyle,
-        ),
-      ],
+      ),
     ),
   );
 

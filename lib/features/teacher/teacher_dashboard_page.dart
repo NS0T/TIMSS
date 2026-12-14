@@ -22,51 +22,52 @@ class TeacherDashboardPage extends StatelessWidget {
         child: AsyncView<TeacherDashboard>(
           load: repository.fetchDashboard,
           builder: (context, data) => [
-          Text(
-            'Teacher’s Dashboard',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 18),
-          _row(
-            _StatCard('Total students', '${data.totalStudents}'),
-            _StatCard('Average score', _percent(data.averageScore)),
-          ),
-          const SizedBox(height: 10),
-          _row(
-            _StatCard('8th graders', '${data.grade8Count}'),
-            _StatCard('4th graders', '${data.grade4Count}'),
-          ),
-          const SizedBox(height: 10),
-          _StatCard(
-            'Best student',
-            data.topStudents.isEmpty
-                ? '—'
-                : '${data.topStudents.first.name} (${_percent(data.topStudents.first.score)})',
-            color: const Color(0xFFA5B4F3),
-            textColor: Colors.black,
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Students performance list:',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          if (data.topStudents.isEmpty) const Text('No results yet'),
-          for (final student in data.topStudents.take(3)) StudentTile(student),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => TeacherStudentsPage(repository: repository),
-                ),
-              ),
-              child: const Text('View full list'),
+            Text(
+              'Teacher’s Dashboard',
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(height: 12),
-          _StatCard('Weakest subject', _subject(data.weakestSubject)),
-          const SizedBox(height: 10),
-          _StatCard('Strongest subject', _subject(data.strongestSubject)),
+            const SizedBox(height: 18),
+            _row(
+              _StatCard('Total students', '${data.totalStudents}'),
+              _StatCard('Average score', _percent(data.averageScore)),
+            ),
+            const SizedBox(height: 10),
+            _row(
+              _StatCard('8th graders', '${data.grade8Count}'),
+              _StatCard('4th graders', '${data.grade4Count}'),
+            ),
+            const SizedBox(height: 10),
+            _StatCard(
+              'Best student',
+              data.topStudents.isEmpty
+                  ? '—'
+                  : '${data.topStudents.first.name} (${_percent(data.topStudents.first.score)})',
+              color: const Color(0xFFA5B4F3),
+              textColor: Colors.black,
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Students performance list:',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            if (data.topStudents.isEmpty) const Text('No results yet'),
+            for (final student in data.topStudents.take(3))
+              StudentTile(student),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TeacherStudentsPage(repository: repository),
+                  ),
+                ),
+                child: const Text('View full list'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _StatCard('Weakest subject', _subject(data.weakestSubject)),
+            const SizedBox(height: 10),
+            _StatCard('Strongest subject', _subject(data.strongestSubject)),
           ],
         ),
       ),

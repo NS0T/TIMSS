@@ -1,4 +1,3 @@
-
 enum SubjectArea { science, mathematics }
 
 enum ExamKind { topic, fullGrade }

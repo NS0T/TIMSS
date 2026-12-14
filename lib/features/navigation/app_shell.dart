@@ -5,6 +5,8 @@ import '../../core/network/api_config.dart';
 import '../../core/localization/app_locale.dart';
 import '../auth/student_profile.dart';
 import '../dashboard/student_dashboard_page.dart';
+import '../exam/exam_page.dart'
+    show ApiExamRepository, ExamRepository, GuestExamRepository;
 import '../history/exam_history_page.dart';
 import '../home/home_page.dart';
 import '../settings/settings_page.dart';
@@ -17,6 +19,9 @@ class AppShell extends StatefulWidget {
     required this.onLogout,
     required this.themeMode,
     required this.onThemeModeChanged,
+    required this.notificationsEnabled,
+    required this.onNotificationsEnabledChanged,
+    this.isGuest = false,
   });
 
   final StudentProfile studentProfile;
@@ -25,14 +30,20 @@ class AppShell extends StatefulWidget {
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
+  /// Persisted at app level (Settings toggle) so the daily reminder
+  /// survives restarts; changes are handled by the owner, which also
+  /// schedules/cancels the reminder.
+  final bool notificationsEnabled;
+  final ValueChanged<bool> onNotificationsEnabledChanged;
+  final bool isGuest;
+
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
-  bool _notificationsEnabled = false;
-  bool _showCountdown = false;
+  bool _showCountdown = true;
   int _resultsRevision = 0;
 
   /// Bumped after a successful exam submission so the dashboard and history
@@ -40,23 +51,47 @@ class _AppShellState extends State<AppShell> {
   /// app was opened.
   void _refreshResults() => setState(() => _resultsRevision++);
 
+  void _goHome() {
+    setState(() => _selectedIndex = 0);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  void _goToDashboard() {
+    setState(() => _selectedIndex = 1);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ExamRepository examRepository = widget.isGuest
+        ? const GuestExamRepository()
+        : const ApiExamRepository();
     final pages = [
-      HomePage(onExamSubmitted: _refreshResults),
-      StudentDashboardPage(revision: _resultsRevision),
-      ExamHistoryPage(revision: _resultsRevision),
+      HomePage(
+        onExamSubmitted: _refreshResults,
+        repository: examRepository,
+        isGuest: widget.isGuest,
+        showCountdown: _showCountdown,
+        revision: _resultsRevision,
+        onGoHome: _goHome,
+        onGoToDashboard: _goToDashboard,
+      ),
+      StudentDashboardPage(
+        revision: _resultsRevision,
+        isGuest: widget.isGuest,
+        guestName: widget.isGuest ? widget.studentProfile.fullName : null,
+      ),
+      ExamHistoryPage(revision: _resultsRevision, isGuest: widget.isGuest),
       SettingsPage(
         studentProfile: widget.studentProfile,
+        isGuest: widget.isGuest,
         onProfileUpdated: widget.onProfileUpdated,
         onLogout: widget.onLogout,
         themeMode: widget.themeMode,
-        notificationsEnabled: _notificationsEnabled,
+        notificationsEnabled: widget.notificationsEnabled,
         showCountdown: _showCountdown,
         onThemeModeChanged: widget.onThemeModeChanged,
-        onNotificationsChanged: (enabled) {
-          setState(() => _notificationsEnabled = enabled);
-        },
+        onNotificationsChanged: widget.onNotificationsEnabledChanged,
         onShowCountdownChanged: (enabled) {
           setState(() => _showCountdown = enabled);
         },
@@ -70,7 +105,7 @@ class _AppShellState extends State<AppShell> {
             .trim()
             .split(RegExp(r'\s+'))
             .first,
-        photoUrl: widget.studentProfile.photoUrl,
+        photoUrl: widget.isGuest ? null : widget.studentProfile.photoUrl,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             setState(() => _selectedIndex = index),

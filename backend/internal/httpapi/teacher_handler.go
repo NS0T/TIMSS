@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,6 +39,42 @@ st AS (
 const studentsQuery = scoresCTE + `
 SELECT COALESCE(json_agg(st ORDER BY score DESC NULLS LAST, name), '[]')
 FROM st`
+
+// teacherStudentDetailQuery returns one student's profile together with
+// every submitted attempt (newest first). The average matches the
+// students list: mean percentage over all submitted attempts.
+const teacherStudentDetailQuery = `
+WITH attempt_totals AS (
+  SELECT a.id AS attempt_id, COALESCE(SUM(q.points), 0) AS total
+  FROM attempts a
+  JOIN answers ans ON ans.attempt_id = a.id
+  JOIN questions q ON q.id = ans.question_id
+  GROUP BY a.id
+), completed AS (
+  SELECT a.id, e.title, e.grade, a.submitted_at, a.score, at.total
+  FROM attempts a
+  JOIN exams e ON e.id = a.exam_id
+  JOIN attempt_totals at ON at.attempt_id = a.id
+  WHERE a.student_id = $1 AND a.submitted_at IS NOT NULL AND a.score IS NOT NULL
+)
+SELECT json_build_object(
+  'id', s.id,
+  'name', s.full_name,
+  'grade', s.grade,
+  'section', s.section,
+  'school', s.school,
+  'photo_url', s.photo_url,
+  'score', (SELECT AVG(score / NULLIF(total, 0) * 100) FROM completed),
+  'total_exams_taken', (SELECT COUNT(*) FROM completed),
+  'attempts', COALESCE((SELECT json_agg(json_build_object(
+      'attempt_id', id,
+      'exam_title', title,
+      'grade_label', 'Grade ' || grade,
+      'completed_at', submitted_at,
+      'score', score,
+      'maximum_score', total
+    ) ORDER BY submitted_at DESC) FROM completed), '[]')
+) FROM students s WHERE s.id = $1`
 
 const dashboardQuery = scoresCTE + `,
 subj AS (
@@ -86,10 +123,60 @@ type createQuestionInput struct {
 	Prompt       string  `json:"prompt"`
 	Description  *string `json:"description"`
 	Options      []struct {
+		ID   string `json:"id"`
 		Text string `json:"text"`
 	} `json:"options"`
-	Items    []string `json:"items"`
-	Required bool     `json:"required"`
+	// CorrectOptionKey is the option_key ('A', 'B', ...) of the correct
+	// answer for single-answer types. Scoring compares the student's
+	// selected option_key against questions.metadata.correct_option_key,
+	// so a teacher-added question is only scoreable when this is set.
+	CorrectOptionKey string   `json:"correct_option_key"`
+	Items            []string `json:"items"`
+	Required         bool     `json:"required"`
+}
+
+var teacherQuestionTypes = map[string]bool{
+	"single_choice": true, "multiple_choice": true, "true_false": true,
+	"short_text": true, "long_text": true, "numeric": true,
+	"fill_blank": true, "matching": true, "ordering": true, "image_choice": true,
+}
+
+// prepareTeacherQuestion validates a new-question payload and returns the
+// cleaned option texts plus the correct option key to store ('A'.. based
+// on the cleaned option order). Choice questions need at least two
+// options and, for single-answer types, a key pointing at a real option.
+func prepareTeacherQuestion(input createQuestionInput) (string, []string, error) {
+	prompt := strings.TrimSpace(input.Prompt)
+	if prompt == "" || !teacherQuestionTypes[input.QuestionType] {
+		return "", nil, errors.New("a question type and question text are required")
+	}
+	options := make([]string, 0, len(input.Options))
+	for _, option := range input.Options {
+		if text := strings.TrimSpace(option.Text); text != "" {
+			options = append(options, text)
+		}
+	}
+	needsOptions := map[string]bool{
+		"single_choice": true, "multiple_choice": true,
+		"true_false": true, "image_choice": true,
+	}[input.QuestionType]
+	correctKey := strings.ToUpper(strings.TrimSpace(input.CorrectOptionKey))
+	if needsOptions {
+		if len(options) < 2 {
+			return "", nil, errors.New("choice questions need at least two options")
+		}
+		// Scoring is single-key based, so multi-select questions cannot
+		// honestly carry one correct key; they are stored without one.
+		if input.QuestionType == "multiple_choice" {
+			correctKey = ""
+		} else if len(correctKey) != 1 || correctKey[0] < 'A' ||
+			int(correctKey[0]-'A') >= len(options) {
+			return "", nil, errors.New("correct_option_key must point to one of the options")
+		}
+	} else {
+		correctKey = ""
+	}
+	return correctKey, options, nil
 }
 
 func registerTeacherRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) {
@@ -205,6 +292,15 @@ func registerTeacherRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Co
 		sendQuery(w, r, pool, studentsQuery)
 	}))
 
+	mux.Handle("GET /api/teacher/students/{studentID}", protect(func(w http.ResponseWriter, r *http.Request) {
+		studentID, err := strconv.ParseInt(r.PathValue("studentID"), 10, 64)
+		if err != nil || studentID < 1 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid student id"})
+			return
+		}
+		sendQuery(w, r, pool, teacherStudentDetailQuery, studentID)
+	}))
+
 	mux.Handle("GET /api/teacher/dashboard", protect(func(w http.ResponseWriter, r *http.Request) {
 		sendQuery(w, r, pool, dashboardQuery)
 	}))
@@ -244,13 +340,9 @@ func registerTeacherRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Co
 			return
 		}
 		input.Prompt = strings.TrimSpace(input.Prompt)
-		validTypes := map[string]bool{
-			"single_choice": true, "multiple_choice": true, "true_false": true,
-			"short_text": true, "long_text": true, "numeric": true,
-			"fill_blank": true, "matching": true, "ordering": true, "image_choice": true,
-		}
-		if input.Prompt == "" || !validTypes[input.QuestionType] {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "a question type and question text are required"})
+		correctKey, options, err := prepareTeacherQuestion(input)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 			return
 		}
 		var examID int64
@@ -271,9 +363,12 @@ func registerTeacherRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Co
 		}
 		var questionID int64
 		if err := tx.QueryRow(r.Context(), `
-			INSERT INTO questions (exam_id, question_type, prompt, description, is_required, position)
-			SELECT id, $2::question_type, $3, $4, $5, $6 FROM exams WHERE id = $1
-			RETURNING id`, examID, input.QuestionType, input.Prompt, input.Description, input.Required, position).Scan(&questionID); err != nil {
+			INSERT INTO questions (exam_id, question_type, prompt, description, is_required, position, metadata)
+			SELECT id, $2::question_type, $3, $4, $5, $6,
+				CASE WHEN $7 = '' THEN '{}'::jsonb
+				     ELSE jsonb_build_object('correct_option_key', $7) END
+			FROM exams WHERE id = $1
+			RETURNING id`, examID, input.QuestionType, input.Prompt, input.Description, input.Required, position, correctKey).Scan(&questionID); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSON(w, http.StatusNotFound, map[string]string{"error": "exam was not found"})
 			} else {
@@ -281,11 +376,7 @@ func registerTeacherRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Co
 			}
 			return
 		}
-		for index, option := range input.Options {
-			text := strings.TrimSpace(option.Text)
-			if text == "" {
-				continue
-			}
+		for index, text := range options {
 			key := string(rune('A' + index))
 			if _, err := tx.Exec(r.Context(), `INSERT INTO question_options (question_id, option_key, option_text, position) VALUES ($1, $2, $3, $4)`, questionID, key, text, index); err != nil {
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not save question options"})

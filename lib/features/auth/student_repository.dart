@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../core/network/api_config.dart';
 import '../../domain/exam_history_models.dart';
+import '../../domain/exam_review_models.dart';
 import '../../domain/student_dashboard_models.dart' as dashboard_models;
 import 'auth_repository.dart';
 import 'student_profile.dart';
@@ -71,6 +72,7 @@ class StudentRepository {
   Future<dashboard_models.StudentDashboardData> dashboard() async {
     final data = await _request('GET', '/api/students/me/dashboard');
     final p = data['profile'] as Map<String, dynamic>;
+    final fullExam = data['latest_full_exam'] as Map<String, dynamic>?;
     return dashboard_models.StudentDashboardData(
       profile: dashboard_models.StudentProfile(
         name: p['name'],
@@ -88,6 +90,30 @@ class StudentRepository {
               completedAt: DateTime.parse(x['completed_at']),
             ),
       ],
+      latestFullExam:
+          fullExam == null ||
+              fullExam['score'] is! num ||
+              fullExam['maximum_score'] is! num
+          ? null
+          : dashboard_models.FullExamResult(
+              attemptId: '${fullExam['attempt_id']}',
+              title: '${fullExam['title']}',
+              score: fullExam['score'] as num,
+              maximumScore: fullExam['maximum_score'] as num,
+              completedAt: DateTime.parse(fullExam['completed_at']),
+              topics: [
+                for (final topic in (fullExam['topics'] as List? ?? const []))
+                  if (topic is Map<String, dynamic> &&
+                      topic['correct'] is num &&
+                      topic['total'] is num)
+                    dashboard_models.FullExamTopicResult(
+                      subject: '${topic['subject']}',
+                      topic: '${topic['topic']}',
+                      correct: (topic['correct'] as num).toInt(),
+                      total: (topic['total'] as num).toInt(),
+                    ),
+              ],
+            ),
     );
   }
 
@@ -109,5 +135,13 @@ class StudentRepository {
             ),
       ],
     );
+  }
+
+  Future<ExamReview> review(String attemptId) async {
+    final data = await _request(
+      'GET',
+      '/api/student/attempts/$attemptId/review',
+    );
+    return ExamReview.fromJson(data);
   }
 }

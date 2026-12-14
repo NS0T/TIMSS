@@ -62,10 +62,10 @@ class _StudentLoginPageState extends State<StudentLoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.school_rounded,
                     size: 58,
-                    color: Color(0xFF27448F),
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(height: 16),
                   Text(

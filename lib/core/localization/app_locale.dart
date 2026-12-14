@@ -62,6 +62,24 @@ String localizedExamTitle(BuildContext context, String title) {
   return titles[title] ?? title;
 }
 
+/// Localizes seeded topic and subject names used in score breakdowns.
+String localizedTopicName(BuildContext context, String name) {
+  if (!AppLocaleScope.of(context).isArabic) return name;
+  const names = <String, String>{
+    'Biology': 'الأحياء',
+    'Physics': 'الفيزياء',
+    'Earth Science': 'علم الأرض',
+    'Chemistry': 'الكيمياء',
+    'Numbers': 'الأعداد',
+    'Algebra': 'الجبر',
+    'Geometry & Measurement': 'الهندسة والقياس',
+    'Data & Probability': 'البيانات والاحتمالات',
+    'Science': 'العلوم',
+    'Mathematics': 'الرياضيات',
+  };
+  return names[name] ?? name;
+}
+
 const _strings = <String, List<String>>{
   'settings': [
     'Settings',
@@ -276,4 +294,76 @@ const _strings = <String, List<String>>{
     'Your profile will be saved on this device.',
     'سيتم حفظ ملفك الشخصي على هذا الجهاز.',
   ],
+  'signInAsGuest': ['Sign in as a guest', 'تسجيل الدخول كضيف'],
+  'guest': ['Guest', 'ضيف'],
+  'guestMode': ['Guest mode', 'وضع الضيف'],
+  'guestDataOnDevice': [
+    'Guest results and progress are saved on this device only.',
+    'نتائج الضيف والتقدم محفوظة على هذا الجهاز فقط.',
+  ],
+  'guestNameTitle': ['Enter your name', 'أدخل اسمك'],
+  'guestNameHint': ['Your name', 'اسمك'],
+  'continue': ['Continue', 'متابعة'],
+  'journeyTitle': ['Your journey starts here!', 'رحلتك تبدأ هنا!'],
+  'journeyLoading': ['Loading your journey…', 'جاري تحميل رحلتك…'],
+  'journeyLoadError': [
+    'Could not load your journey right now.',
+    'تعذّر تحميل رحلتك الآن.',
+  ],
+  'levelLabel': ['Level', 'المستوى'],
+  'milestoneStartTopic': ['Start a topic', 'ابدأ موضوعًا'],
+  'milestoneEarnStar': ['Earn a star', 'اجمع نجمة'],
+  'milestoneUnlockBadge': ['Unlock a badge', 'افتح شارة'],
+  'milestoneDone': ['Done', 'تم'],
+  'milestoneCurrent': ['Your current step', 'خطوتك الحالية'],
+  'milestoneLocked': ['Not yet', 'لم يتحقق بعد'],
+  'achievementsTitle': ['My achievements', 'إنجازاتي'],
+  'noStarsYet': ['0 stars so far', '٠ نجوم حتى الآن'],
+  'oneStar': ['1 star earned', 'نجمة واحدة مكتسبة'],
+  'twoStars': ['2 stars earned', 'نجمتان مكتسبتان'],
+  'starsEarned': ['stars earned', 'نجوم مكتسبة'],
+  'completeFirstExam': [
+    'Complete your first exam to earn your first star!',
+    'أكمل اختبارك الأول لتكسب أول نجمة!',
+  ],
+  'almostNextLevel': [
+    'You are getting close to the next level. Keep going!',
+    'أنت قريب من المستوى التالي. واصل التقدّم!',
+  ],
+  'badgeEarned': ['Persistence Badge', 'شارة المثابرة'],
+  'nextBadge': [
+    'Next badge: Persistence Badge — finish your first exam to earn it.',
+    'الشارة القادمة: شارة المثابرة — أكمل أول اختبار لتحصل عليها.',
+  ],
+  'keepExploring': [
+    'Keep exploring and collect more stars!',
+    'واصل الاستكشاف واجمع المزيد من النجوم!',
+  ],
+  'celebrationTitle': ['Amazing work!', 'أحسنت! أنهيت الاختبار'],
+  'celebrationSubtitle': [
+    'You finished the quiz. Every step counts!',
+    'كل خطوة تقرّبك من مغامرتك القادمة',
+  ],
+  'celebrationLoading': ['Saving your reward…', 'جاري حفظ مكافأتك…'],
+  'celebrationLoadError': [
+    'We could not load your reward right now. Your result is saved.',
+    'تعذّر تحميل مكافأتك الآن. نتيجتك محفوظة.',
+  ],
+  'rewardCardTitle': ['YOUR COMPLETION REWARD', 'مكافأة الإنجاز'],
+  'achievementStar': ['Achievement star', 'نجمة الإنجاز'],
+  'badgeUnlockedMessage': [
+    'Persistence badge unlocked!',
+    'شارة المثابرة أصبحت لك!',
+  ],
+  'celebrationEncouragement': [
+    'Keep exploring and collecting stars',
+    'واصل المحاولة واكتشف المزيد',
+  ],
+  'rewardAlreadyEarned': [
+    'You already earned this reward before. Great scores still count!',
+    'حصلت على هذه المكافأة من قبل. واصل التألق!',
+  ],
+  'backToHome': ['Back to home', 'العودة للرئيسية'],
+  'goToDashboard': ['Student dashboard', 'لوحة الطالب'],
+  'retry': ['Try again', 'حاول مجددًا'],
 };

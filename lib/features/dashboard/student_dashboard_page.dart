@@ -1,9 +1,15 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_locale.dart';
 import '../../domain/student_dashboard_models.dart';
+import '../../domain/student_progress.dart';
+import '../guest/guest_results_store.dart';
+import '../progress/progress_cards.dart';
+import '../progress/student_progress_loader.dart';
 import '../shared/timss_header.dart';
 import '../auth/student_repository.dart';
+import 'full_exam_result_page.dart';
 
 /// Renders only backend-supplied dashboard values. With no [data], all
 /// student fields and scores deliberately remain unavailable.
@@ -13,6 +19,9 @@ class StudentDashboardPage extends StatefulWidget {
     this.data,
     this.repository = const StudentRepository(),
     this.revision = 0,
+    this.isGuest = false,
+    this.guestName,
+    this.progressLoader,
   });
 
   final StudentDashboardData? data;
@@ -21,17 +30,32 @@ class StudentDashboardPage extends StatefulWidget {
   /// Incremented by the shell after a finished exam so the page re-fetches.
   final int revision;
 
+  /// Guest results live only on this device, so they are read from
+  /// [GuestResultsStore] instead of the student API.
+  final bool isGuest;
+
+  /// Name the guest entered on the sign-in page, shown instead of the
+  /// generic guest label. Falls back to that label when empty.
+  final String? guestName;
+
+  /// Loads the saved progress for the achievements card. When omitted
+  /// it is derived from [data] if present, else read from the same
+  /// saved attempts the home journey card uses.
+  final StudentProgressLoader? progressLoader;
+
   @override
   State<StudentDashboardPage> createState() => _StudentDashboardPageState();
 }
 
 class _StudentDashboardPageState extends State<StudentDashboardPage> {
   late Future<StudentDashboardData> _future;
+  late Future<StudentProgress> _progressFuture;
 
   @override
   void initState() {
     super.initState();
     _future = _load();
+    _progressFuture = _loadProgress();
   }
 
   @override
@@ -40,12 +64,33 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
     if (oldWidget.revision != widget.revision ||
         oldWidget.data != widget.data) {
       _future = _load();
+      _progressFuture = _loadProgress();
     }
   }
 
-  Future<StudentDashboardData> _load() => widget.data == null
-      ? widget.repository.dashboard()
-      : Future.value(widget.data!);
+  Future<StudentProgress> _loadProgress() {
+    if (widget.progressLoader != null) return widget.progressLoader!();
+    final data = widget.data;
+    if (data != null) {
+      return Future.value(
+        StudentProgress.fromAttemptTitles([
+          for (final score in data.latestTopicScores) score.topicId,
+          if (data.latestFullExam != null) data.latestFullExam!.title,
+        ]),
+      );
+    }
+    return defaultStudentProgressLoader(isGuest: widget.isGuest)();
+  }
+
+  void _reloadProgress() {
+    setState(() => _progressFuture = _loadProgress());
+  }
+
+  Future<StudentDashboardData> _load() {
+    if (widget.data != null) return Future.value(widget.data!);
+    if (widget.isGuest) return const GuestResultsStore().dashboard();
+    return widget.repository.dashboard();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +124,25 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
               children: [
                 Text('Dashboard', style: _pageTitleStyle(foreground)),
                 const SizedBox(height: 28),
-                _StudentSummary(data: loaded?.profile),
+                _StudentSummary(
+                  data: loaded?.profile,
+                  nameOverride: widget.isGuest
+                      ? ((widget.guestName != null &&
+                                widget.guestName!.trim().isNotEmpty)
+                            ? widget.guestName!.trim()
+                            : context.tr('guest'))
+                      : null,
+                ),
+                const SizedBox(height: 20),
+                FutureBuilder<StudentProgress>(
+                  future: _progressFuture,
+                  builder: (context, snapshot) => AchievementsCard(
+                    loading: snapshot.connectionState != ConnectionState.done,
+                    error: snapshot.hasError ? snapshot.error : null,
+                    progress: snapshot.data,
+                    onRetry: _reloadProgress,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   'Last recorded score:',
@@ -141,6 +204,8 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 28),
+                _FullExamCard(result: loaded?.latestFullExam),
               ],
             ),
           );
@@ -151,8 +216,9 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
 }
 
 class _StudentSummary extends StatelessWidget {
-  const _StudentSummary({this.data});
+  const _StudentSummary({this.data, this.nameOverride});
   final StudentProfile? data;
+  final String? nameOverride;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -165,7 +231,7 @@ class _StudentSummary extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _StudentField(label: 'Name', value: data?.name),
+        _StudentField(label: 'Name', value: nameOverride ?? data?.name),
         const SizedBox(height: 9),
         _StudentField(label: 'Grade', value: data?.gradeLabel),
         const SizedBox(height: 9),
@@ -286,6 +352,88 @@ class _ScoreCard extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _FullExamCard extends StatelessWidget {
+  const _FullExamCard({this.result});
+
+  final FullExamResult? result;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasResult = result != null;
+    return Material(
+      color: const Color(0xFF062273),
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: hasResult
+            ? () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FullExamResultPage(result: result!),
+                ),
+              )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      localized(context, 'Full exam', 'الامتحان الشامل'),
+                      style: GoogleFonts.roboto(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (hasResult)
+                    const Icon(Icons.chevron_right, color: Colors.white70),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                localizedExamTitle(context, 'Grade 8 Full Exam'),
+                style: GoogleFonts.roboto(color: Colors.white70, fontSize: 15),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                hasResult
+                    ? '${_format(result!.score)} / ${_format(result!.maximumScore)}'
+                    : '—',
+                textDirection: TextDirection.ltr,
+                style: GoogleFonts.roboto(
+                  color: Colors.white,
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                hasResult
+                    ? localized(
+                        context,
+                        'Tap to see the subject breakdown',
+                        'اضغط لعرض النتيجة حسب المادة',
+                      )
+                    : localized(
+                        context,
+                        'No full exam attempt yet',
+                        'ما في محاولة للامتحان الشامل بعد',
+                      ),
+                style: GoogleFonts.roboto(color: Colors.white70, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 TextStyle _pageTitleStyle(Color color) =>

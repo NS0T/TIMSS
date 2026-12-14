@@ -20,8 +20,7 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
     });
     try {
       await next;
-    } catch (_) {
-    }
+    } catch (_) {}
   }
 
   @override

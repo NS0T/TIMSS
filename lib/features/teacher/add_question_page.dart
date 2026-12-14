@@ -19,6 +19,19 @@ class _AddQuestionPageState extends State<AddQuestionPage> {
   final itemsController = TextEditingController();
   bool requiredQuestion = true;
   bool saving = false;
+  int correctOptionIndex = 0;
+
+  /// Single-answer types are scored against one correct option key.
+  bool get needsCorrectOption =>
+      selectedType == QuestionType.singleChoice ||
+      selectedType == QuestionType.trueFalse ||
+      selectedType == QuestionType.imageChoice;
+
+  List<String> _optionLines() => optionsController.text
+      .split('\n')
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toList();
 
   @override
   void dispose() {
@@ -86,11 +99,46 @@ class _AddQuestionPageState extends State<AddQuestionPage> {
             TextField(
               controller: optionsController,
               maxLines: 6,
+              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: 'Options, one option per line',
                 border: OutlineInputBorder(),
               ),
             ),
+          if (needsCorrectOption) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              key: ValueKey(_optionLines().length),
+              initialValue: correctOptionIndex.clamp(
+                0,
+                _optionLines().isEmpty ? 0 : _optionLines().length - 1,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Correct option',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (
+                  var i = 0;
+                  i < (_optionLines().isEmpty ? 1 : _optionLines().length);
+                  i++
+                )
+                  DropdownMenuItem(
+                    value: i,
+                    child: Text(
+                      _optionLines().isEmpty
+                          ? 'Option 1'
+                          : 'Option ${i + 1}: ${_optionLines()[i]}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => correctOptionIndex = value);
+              },
+            ),
+          ],
           if (needsItems)
             TextField(
               controller: itemsController,
@@ -127,17 +175,28 @@ class _AddQuestionPageState extends State<AddQuestionPage> {
       );
       return;
     }
-    setState(() => saving = true);
     List<String> lines(String value) => value
         .split('\n')
         .map((item) => item.trim())
         .where((item) => item.isNotEmpty)
         .toList();
-    final options = lines(optionsController.text)
+    final optionTexts = lines(optionsController.text);
+    if (needsCorrectOption && optionTexts.length < 2) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Add at least two options')));
+      return;
+    }
+    setState(() => saving = true);
+    final options = optionTexts
         .asMap()
         .entries
         .map((entry) => {'id': 'option_${entry.key + 1}', 'text': entry.value})
         .toList();
+    final correctIndex = correctOptionIndex.clamp(
+      0,
+      optionTexts.isEmpty ? 0 : optionTexts.length - 1,
+    );
     final payload = {
       'question_type': questionTypeToJson(selectedType),
       'prompt': promptController.text.trim(),
@@ -145,6 +204,9 @@ class _AddQuestionPageState extends State<AddQuestionPage> {
           ? null
           : descriptionController.text.trim(),
       'options': options,
+      'correct_option_key': needsCorrectOption
+          ? String.fromCharCode(65 + correctIndex)
+          : '',
       'items': lines(itemsController.text),
       'required': requiredQuestion,
     };

@@ -1,8 +1,58 @@
 # Future exam backend contract
 
-No backend or database exists in this Flutter project today. This document is a
-contract for a future service; it must not be treated as a source of seeded
+> **Status (Phase 1):** a Go/PostgreSQL backend now lives in `backend/`. The
+> original forward-looking sections below are kept for reference. The
+> "Implemented API" section records the routes the Flutter app calls today.
+
+The sections below describe the original forward-looking service contract and
+remain useful for future schema/API decisions. They are not a source of seeded
 questions, exam attempts, or results.
+
+## Implemented API (Phase 1)
+
+The student app uses `/api/...` routes. Authenticated routes require a student
+JWT; guest routes are read-only and never write attempts or answers.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/guest/exams/{examKey}` | Read guest exam questions. |
+| POST | `/api/guest/exams/{examKey}/submit` | Score a guest attempt in memory. |
+| POST | `/api/guest/exams/{examKey}/timeout` | Score an unfinished guest attempt as 0. |
+| GET | `/api/student/exams/{examKey}` | Read authenticated exam questions. |
+| POST | `/api/student/exams/{examKey}/submit` | Store and score an authenticated attempt. |
+| POST | `/api/student/exams/{examKey}/timeout` | Store an unfinished attempt as 0. |
+| GET | `/api/student/attempts/{attemptID}/review` | Read the answer review for an owned submitted attempt. |
+| GET | `/api/students/me/dashboard` | Read the authenticated student's dashboard. |
+| GET | `/api/students/me/history` | Read every completed authenticated attempt. |
+
+### Timing rules
+
+- Topic exams have `duration_seconds = 600` (10 minutes).
+- `Grade 8 Full Exam` has `duration_seconds = 1800` (30 minutes).
+- The client turns the duration into an absolute deadline and persists it with
+  the in-progress attempt. Time keeps running while the app is backgrounded or
+  the student leaves the exam page.
+- When the deadline passes, a fully answered attempt is submitted normally;
+  otherwise the client records a timeout attempt with score 0.
+- Hiding the countdown only hides the timer text. The deadline is still
+  enforced.
+
+### Answer review rules
+
+- Review data is never included with exam questions. It becomes available only
+  after submission.
+- Authenticated reviews are fetched by attempt id and are restricted to the
+  student who owns the attempt.
+- Guest review data is returned inline in the guest submit/timeout response
+  because guest attempts are not stored in PostgreSQL. The app keeps that
+  payload in `guest_attempts_v1` on the device.
+- Each review question includes the prompt, options, selected option, correct
+  option, correctness, earned points, and an explanation. The explanation is
+  `questions.metadata.explanation` when present, falling back to
+  `questions.description` and then `null`.
+- Correctness is resolved with the same rule used for grading: numeric
+  `question_options.id` joined through `question_options.option_key =
+  questions.metadata.correct_option_key`.
 
 ## Entity relationships
 

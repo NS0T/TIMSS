@@ -6,13 +6,67 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/localization/app_locale.dart';
 import '../../domain/exam_models.dart';
+import '../../domain/student_progress.dart';
 import '../exam/exam_instructions_page.dart';
+import '../exam/exam_page.dart' show ExamRepository;
+import '../progress/progress_cards.dart';
+import '../progress/student_progress_loader.dart';
 import '../shared/timss_header.dart';
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key, this.onExamSubmitted});
+class HomePage extends StatefulWidget {
+  const HomePage({
+    super.key,
+    this.onExamSubmitted,
+    this.repository,
+    this.isGuest = false,
+    this.showCountdown = true,
+    this.revision = 0,
+    this.progressLoader,
+    this.onGoHome,
+    this.onGoToDashboard,
+  });
 
   final VoidCallback? onExamSubmitted;
+  final ExamRepository? repository;
+  final bool isGuest;
+  final bool showCountdown;
+
+  /// Incremented by the shell after a finished exam so the journey
+  /// card re-reads the saved progress.
+  final int revision;
+  final StudentProgressLoader? progressLoader;
+  final VoidCallback? onGoHome;
+  final VoidCallback? onGoToDashboard;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<StudentProgress> _progressFuture;
+
+  StudentProgressLoader get _loader =>
+      widget.progressLoader ??
+      defaultStudentProgressLoader(isGuest: widget.isGuest);
+
+  @override
+  void initState() {
+    super.initState();
+    _progressFuture = _loader();
+  }
+
+  @override
+  void didUpdateWidget(HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision ||
+        oldWidget.isGuest != widget.isGuest) {
+      _progressFuture = _loader();
+    }
+  }
+
+  void _reloadProgress() {
+    setState(() => _progressFuture = _loader());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +80,17 @@ class HomePage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(context.tr('home'), style: _titleStyle(44, textColor)),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            FutureBuilder<StudentProgress>(
+              future: _progressFuture,
+              builder: (context, snapshot) => JourneyCard(
+                loading: snapshot.connectionState != ConnectionState.done,
+                error: snapshot.hasError ? snapshot.error : null,
+                progress: snapshot.data,
+                onRetry: _reloadProgress,
+              ),
+            ),
+            const SizedBox(height: 24),
             Text(
               localized(
                 context,
@@ -112,7 +176,7 @@ class HomePage extends StatelessWidget {
     List<(String, String, Color)> topics,
   ) {
     return SizedBox(
-      height: 150,
+      height: 172,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: topics.length,
@@ -146,13 +210,24 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  void _openExam(BuildContext context, ExamDefinition exam) {
-    Navigator.of(context).push(
+  Future<void> _openExam(BuildContext context, ExamDefinition exam) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            ExamInstructionsPage(exam: exam, onExamSubmitted: onExamSubmitted),
+        builder: (_) => ExamInstructionsPage(
+          exam: exam,
+          repository: widget.repository,
+          isGuest: widget.isGuest,
+          showCountdown: widget.showCountdown,
+          onExamSubmitted: widget.onExamSubmitted,
+          progressLoader: _loader,
+          onGoHome: widget.onGoHome,
+          onGoToDashboard: widget.onGoToDashboard,
+        ),
       ),
     );
+    // Returning from the exam flow: re-read the saved progress so the
+    // journey card matches the attempt that was just stored.
+    if (mounted) _reloadProgress();
   }
 
   TextStyle _titleStyle(double size, Color color) => GoogleFonts.roboto(
@@ -206,9 +281,9 @@ class _GradeEightTopicCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 38,
-              height: 38,
-              child: Iconify(icon, size: 38, color: Colors.black),
+              width: 30,
+              height: 30,
+              child: Iconify(icon, size: 30, color: Colors.black),
             ),
             const Spacer(),
             Text(
@@ -217,7 +292,7 @@ class _GradeEightTopicCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.roboto(
                 color: Colors.black,
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 height: 1.1,
               ),
@@ -227,7 +302,7 @@ class _GradeEightTopicCard extends StatelessWidget {
               '5 Questions',
               style: GoogleFonts.roboto(
                 color: const Color(0xFF4C5567),
-                fontSize: 15,
+                fontSize: 14,
               ),
             ),
           ],

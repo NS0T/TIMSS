@@ -21,7 +21,11 @@ class TeacherProfile {
 }
 
 class TeacherExam {
-  const TeacherExam({required this.id, required this.title, required this.grade});
+  const TeacherExam({
+    required this.id,
+    required this.title,
+    required this.grade,
+  });
 
   final String id;
   final String title;
@@ -47,6 +51,7 @@ abstract class TeacherRepository {
   Future<TeacherDashboard> fetchDashboard();
   Future<List<TeacherExam>> fetchExams();
   Future<List<StudentRecord>> fetchStudents();
+  Future<StudentDetail> fetchStudentDetail(String studentId);
   Future<void> createQuestion(String examId, Map<String, dynamic> payload);
 }
 
@@ -71,7 +76,11 @@ class ApiTeacherRepository implements TeacherRepository {
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
 
-  Future<dynamic> _send(String method, String path, Map<String, dynamic> body) async {
+  Future<dynamic> _send(
+    String method,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
     final request = http.Request(method, Uri.parse('${ApiConfig.baseUrl}$path'))
       ..headers.addAll(await _headers())
       ..body = jsonEncode(body);
@@ -80,7 +89,9 @@ class ApiTeacherRepository implements TeacherRepository {
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final data = response.body.isEmpty ? null : jsonDecode(response.body);
-      throw Exception(data is Map ? data['error'] ?? 'Request failed' : 'Request failed');
+      throw Exception(
+        data is Map ? data['error'] ?? 'Request failed' : 'Request failed',
+      );
     }
     return jsonDecode(utf8.decode(response.bodyBytes));
   }
@@ -143,6 +154,12 @@ class ApiTeacherRepository implements TeacherRepository {
     for (final s in await _get('/api/teacher/students') as List)
       StudentRecord.fromJson(s as Map<String, dynamic>),
   ];
+
+  @override
+  Future<StudentDetail> fetchStudentDetail(String studentId) async =>
+      StudentDetail.fromJson(
+        await _get('/api/teacher/students/$studentId') as Map<String, dynamic>,
+      );
 
   @override
   Future<void> createQuestion(

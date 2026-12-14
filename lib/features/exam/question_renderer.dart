@@ -9,10 +9,15 @@ class QuestionRenderer extends StatefulWidget {
     super.key,
     required this.question,
     required this.onChanged,
+    this.initialValue,
   });
 
   final Question question;
   final ValueChanged<Answer> onChanged;
+
+  /// Previously saved answer value, used when returning to a question or
+  /// restoring an interrupted attempt.
+  final dynamic initialValue;
 
   @override
   State<QuestionRenderer> createState() => _QuestionRendererState();
@@ -34,6 +39,65 @@ class _QuestionRendererState extends State<QuestionRenderer> {
     for (final blank in widget.question.blanks) {
       blankControllers[blank] = TextEditingController();
     }
+    _applyInitialValue(widget.initialValue);
+  }
+
+  void _applyInitialValue(dynamic value) {
+    if (value == null) return;
+    switch (widget.question.type) {
+      case QuestionType.singleChoice:
+      case QuestionType.trueFalse:
+      case QuestionType.imageChoice:
+        singleValue = value is String ? value : '$value';
+        break;
+      case QuestionType.multipleChoice:
+        if (value is List) {
+          multipleValues
+            ..clear()
+            ..addAll(value.map((item) => '$item'));
+        }
+        break;
+      case QuestionType.shortText:
+      case QuestionType.longText:
+        textController.text = '$value';
+        break;
+      case QuestionType.numeric:
+        numericController.text = '$value';
+        break;
+      case QuestionType.fillBlank:
+        if (value is Map) {
+          final answers = value.map<String, String>(
+            (key, item) => MapEntry('$key', '$item'),
+          );
+          for (final entry in blankControllers.entries) {
+            entry.value.text = answers[entry.key] ?? '';
+          }
+        }
+        break;
+      case QuestionType.matching:
+        if (value is Map) {
+          matchingValues.addAll(
+            value.map<String, String>((key, item) => MapEntry('$key', '$item')),
+          );
+        }
+        break;
+      case QuestionType.ordering:
+        if (value is List && value.isNotEmpty) {
+          final restored = value.map((item) => '$item').toList();
+          final known = <String>[];
+          for (final item in restored) {
+            if (widget.question.orderItems.contains(item) &&
+                !known.contains(item)) {
+              known.add(item);
+            }
+          }
+          for (final item in widget.question.orderItems) {
+            if (!known.contains(item)) known.add(item);
+          }
+          orderValues = known;
+        }
+        break;
+    }
   }
 
   @override
@@ -48,6 +112,12 @@ class _QuestionRendererState extends State<QuestionRenderer> {
 
   void emit(dynamic value) =>
       widget.onChanged(Answer(questionId: widget.question.id, value: value));
+
+  /// Option ids are numeric in the backend. Selection state stays
+  /// string-based for the UI, but submitted answer values must be
+  /// numbers so the guest submit endpoint accepts them (it rejects
+  /// JSON strings), whatever the student picked.
+  Object _answerId(String id) => int.tryParse(id) ?? id;
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +181,10 @@ class _QuestionRendererState extends State<QuestionRenderer> {
                   selected
                       ? multipleValues.remove(option.id)
                       : multipleValues.add(option.id);
-                  emit(multipleValues.toList());
+                  emit(multipleValues.map(_answerId).toList());
                 } else {
                   singleValue = option.id;
-                  emit(option.id);
+                  emit(_answerId(option.id));
                 }
               });
             },

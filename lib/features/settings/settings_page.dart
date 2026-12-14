@@ -23,9 +23,11 @@ class SettingsPage extends StatefulWidget {
     required this.onThemeModeChanged,
     required this.onNotificationsChanged,
     required this.onShowCountdownChanged,
+    this.isGuest = false,
   });
 
   final StudentProfile studentProfile;
+  final bool isGuest;
   final ValueChanged<StudentProfile> onProfileUpdated;
   final VoidCallback onLogout;
   final ThemeMode themeMode;
@@ -133,12 +135,23 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _confirmLogout() async {
+    final isGuest = widget.isGuest;
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text(
-          'You will need to enter your student details again next time.',
+        title: Text(
+          isGuest
+              ? localized(context, 'Exit guest mode?', 'الخروج من وضع الضيف؟')
+              : 'Log out?',
+        ),
+        content: Text(
+          isGuest
+              ? localized(
+                  context,
+                  'Your guest results and saved progress on this device will be removed.',
+                  'سيتم حذف نتائج الضيف والتقدم المحفوظ على هذا الجهاز.',
+                )
+              : 'You will need to enter your student details again next time.',
         ),
         actions: [
           TextButton(
@@ -173,142 +186,150 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text(context.tr('settings'), style: _titleStyle(foreground)),
             const SizedBox(height: 12),
-            Center(
-              child: _ProfilePlaceholder(
-                photoUrl: widget.studentProfile.photoUrl,
-                uploading: _uploadingPhoto,
-                onChangePhoto: _pickPhoto,
+            if (widget.isGuest) ...[
+              _GuestAccountPanel(
+                panelColor: panelColor,
+                foreground: foreground,
               ),
-            ),
-            const SizedBox(height: 12),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  _profileField(
-                    label: context.tr('name'),
-                    value: widget.studentProfile.fullName,
-                    panelColor: panelColor,
-                    foreground: foreground,
-                    editor: TextFormField(
-                      controller: _nameController,
-                      keyboardType: TextInputType.text,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: _editDecoration(
-                        'Enter the four-part name in Arabic',
-                      ),
-                      validator: (value) {
-                        final name = (value ?? '').trim();
-                        if (name.isEmpty) return 'Student name is required';
-                        if (!RegExp(
-                          r'^[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]+$',
-                        ).hasMatch(name)) {
-                          return 'Write the name in Arabic only';
-                        }
-                        final parts = name
-                            .split(RegExp(r'\s+'))
-                            .where((part) => part.isNotEmpty)
-                            .toList();
-                        if (parts.length != 4) {
-                          return 'Enter exactly four name parts';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  _profileField(
-                    label: context.tr('school'),
-                    value: widget.studentProfile.school,
-                    panelColor: panelColor,
-                    foreground: foreground,
-                    editor: DropdownButtonFormField<String>(
-                      initialValue: _school,
-                      isExpanded: true,
-                      decoration: _editDecoration('Select your school'),
-                      items: _schools
-                          .map(
-                            (school) => DropdownMenuItem(
-                              value: school,
-                              child: Text(
-                                school,
-                                textDirection: TextDirection.rtl,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) setState(() => _school = value);
-                      },
-                      validator: (value) =>
-                          value == null ? 'Select your school' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  _profileField(
-                    label: context.tr('section'),
-                    value: widget.studentProfile.section,
-                    panelColor: panelColor,
-                    foreground: foreground,
-                    editor: DropdownButtonFormField<String>(
-                      initialValue: _section,
-                      decoration: _editDecoration('Select your section'),
-                      items: _sections
-                          .map(
-                            (section) => DropdownMenuItem(
-                              value: section,
-                              child: Text(section),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) setState(() => _section = value);
-                      },
-                      validator: (value) =>
-                          value == null ? 'Select your section' : null,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: _editing
-                  ? Wrap(
-                      spacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _saveChanges,
-                          icon: const Icon(Icons.save_outlined, size: 18),
-                          label: Text(context.tr('saveChanges')),
-                        ),
-                        TextButton(
-                          onPressed: _cancelEditing,
-                          child: Text(context.tr('cancel')),
-                        ),
-                      ],
-                    )
-                  : OutlinedButton.icon(
-                      onPressed: () => setState(() => _editing = true),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: Text(context.tr('editDetails')),
-                    ),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ChangePasswordPage(),
-                  ),
+              const SizedBox(height: 13),
+            ] else ...[
+              Center(
+                child: _ProfilePlaceholder(
+                  photoUrl: widget.studentProfile.photoUrl,
+                  uploading: _uploadingPhoto,
+                  onChangePhoto: _pickPhoto,
                 ),
-                icon: const Icon(Icons.lock_reset_outlined, size: 19),
-                label: Text(context.tr('changePassword')),
               ),
-            ),
+              const SizedBox(height: 12),
+              Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    _profileField(
+                      label: context.tr('name'),
+                      value: widget.studentProfile.fullName,
+                      panelColor: panelColor,
+                      foreground: foreground,
+                      editor: TextFormField(
+                        controller: _nameController,
+                        keyboardType: TextInputType.text,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: _editDecoration(
+                          'Enter the four-part name in Arabic',
+                        ),
+                        validator: (value) {
+                          final name = (value ?? '').trim();
+                          if (name.isEmpty) return 'Student name is required';
+                          if (!RegExp(
+                            r'^[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FC\u064B-\u065F\s]+$',
+                          ).hasMatch(name)) {
+                            return 'Write the name in Arabic only';
+                          }
+                          final parts = name
+                              .split(RegExp(r'\s+'))
+                              .where((part) => part.isNotEmpty)
+                              .toList();
+                          if (parts.length != 4) {
+                            return 'Enter exactly four name parts';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    _profileField(
+                      label: context.tr('school'),
+                      value: widget.studentProfile.school,
+                      panelColor: panelColor,
+                      foreground: foreground,
+                      editor: DropdownButtonFormField<String>(
+                        initialValue: _school,
+                        isExpanded: true,
+                        decoration: _editDecoration('Select your school'),
+                        items: _schools
+                            .map(
+                              (school) => DropdownMenuItem(
+                                value: school,
+                                child: Text(
+                                  school,
+                                  textDirection: TextDirection.rtl,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) setState(() => _school = value);
+                        },
+                        validator: (value) =>
+                            value == null ? 'Select your school' : null,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    _profileField(
+                      label: context.tr('section'),
+                      value: widget.studentProfile.section,
+                      panelColor: panelColor,
+                      foreground: foreground,
+                      editor: DropdownButtonFormField<String>(
+                        initialValue: _section,
+                        decoration: _editDecoration('Select your section'),
+                        items: _sections
+                            .map(
+                              (section) => DropdownMenuItem(
+                                value: section,
+                                child: Text(section),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) setState(() => _section = value);
+                        },
+                        validator: (value) =>
+                            value == null ? 'Select your section' : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: _editing
+                    ? Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _saveChanges,
+                            icon: const Icon(Icons.save_outlined, size: 18),
+                            label: Text(context.tr('saveChanges')),
+                          ),
+                          TextButton(
+                            onPressed: _cancelEditing,
+                            child: Text(context.tr('cancel')),
+                          ),
+                        ],
+                      )
+                    : OutlinedButton.icon(
+                        onPressed: () => setState(() => _editing = true),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: Text(context.tr('editDetails')),
+                      ),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ChangePasswordPage(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.lock_reset_outlined, size: 19),
+                  label: Text(context.tr('changePassword')),
+                ),
+              ),
+            ],
             const SizedBox(height: 13),
             _SettingsRow(
               label: '${context.tr('theme')}:',
@@ -452,6 +473,65 @@ class _SettingsPageState extends State<SettingsPage> {
     color: color,
     fontSize: 30,
     fontWeight: FontWeight.w800,
+  );
+}
+
+class _GuestAccountPanel extends StatelessWidget {
+  const _GuestAccountPanel({
+    required this.panelColor,
+    required this.foreground,
+  });
+
+  final Color panelColor;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: panelColor,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          padding: const EdgeInsets.all(12),
+          decoration: const BoxDecoration(
+            color: Color(0xFF354A95),
+            shape: BoxShape.circle,
+          ),
+          child: Iconify(_profileIcon),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('guestMode'),
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                context.tr('guestDataOnDevice'),
+                style: TextStyle(
+                  color: foreground.withValues(alpha: 0.75),
+                  fontSize: 12.5,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }
 
